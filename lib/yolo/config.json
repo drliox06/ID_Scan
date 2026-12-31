@@ -1,0 +1,36 @@
+{
+  "model_name": "vietnamese-ocr-cccd",
+  "architecture": "YOLO11n-pose",
+  "format": "onnx",
+  "opset": 17,
+  "input_name": "images",
+  "input_shape": [1, 3, 640, 640],
+  "color_space": "RGB",
+  "preprocess": {
+    "resize": "letterbox",
+    "pad_value": 114,
+    "scale": 0.00392156862745098,
+    "mean": [0.0, 0.0, 0.0],
+    "std": [1.0, 1.0, 1.0]
+  },
+  "output_name": "output0",
+  "output_shape": [1, 18, 8400],
+  "classes": {
+    "0": "cccd_front",
+    "1": "cccd_back"
+  },
+  "keypoints_order": [
+    "top-left",
+    "top-right",
+    "bottom-right",
+    "bottom-left"
+  ],
+  "keypoints_shape": [4, 3],
+  "conf_threshold": 0.60,
+  "iou_threshold": 0.45,
+  "card_aspect_ratio": {
+    "width_mm": 85.60,
+    "height_mm": 53.98,
+    "default_rectified_size": [1280, 807]
+  }
+}
