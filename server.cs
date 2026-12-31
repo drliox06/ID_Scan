@@ -260,13 +260,10 @@ namespace CccdPhoneServer
                     {
                         string ext = Path.GetExtension(fullPath).ToLowerInvariant();
                         string mime = "application/octet-stream";
-                        if (ext == ".js" || ext == ".mjs") mime = "application/javascript; charset=utf-8";
+                        if (ext == ".js") mime = "application/javascript; charset=utf-8";
                         else if (ext == ".wasm") mime = "application/wasm";
                         else if (ext == ".gz") mime = "application/gzip";
-                        else if (ext == ".json") mime = "application/json; charset=utf-8";
-                        string fname = Path.GetFileName(fullPath);
-                        bool noStore = fname.Equals("qr_db.js", StringComparison.OrdinalIgnoreCase) ||
-                                       fname.Equals("yolo_corner.js", StringComparison.OrdinalIgnoreCase);
+                        bool noStore = Path.GetFileName(fullPath).Equals("qr_db.js", StringComparison.OrdinalIgnoreCase);
                         ServeStaticFile(ssl, fullPath, mime, noStore);
                     }
                 }
