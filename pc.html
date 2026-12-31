@@ -738,6 +738,25 @@
   .db-status.err { color: #dc2626; }
   .db-status.busy { color: #2563eb; }
   .badge.qr-ok { background: #d1fae5; color: #065f46; border: 1px solid #6ee7b7; }
+  .badge.fused { background: #ccfbf1; color: #115e59; border: 1px solid #5eead4; }
+  .fusion-bar {
+    display: none;
+    font-size: 11.5px;
+    background: #eef2ff;
+    border: 1px solid #c7d2fe;
+    color: #312e81;
+    border-radius: 6px;
+    padding: 6px 9px;
+    line-height: 1.45;
+    gap: 6px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .fusion-bar.show { display: flex; }
+  .fusion-bar.warn { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
+  .fusion-bar.ok { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }
+  .field-fused { background: #f0fdf4 !important; border-color: #34d399 !important; }
+  .field-conflict { background: #fffbeb !important; border-color: #f59e0b !important; }
 
   /* ===== PRINT STYLES ===== */
   @page {
@@ -884,7 +903,8 @@
         <h3>💾 Đọc QR / OCR CCCD &amp; Lưu hồ sơ vào SQL Server (GPLX_CDB_CSDT)</h3>
         <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
           <span class="badge" id="dbOcrBadge">OCR: ...</span>
-          <button class="btn btn-sm" id="btnOcrCurrent" type="button" title="Chạy Windows OCR trên ảnh hiện tại">🔍 OCR</button>
+          <button class="btn btn-sm" id="btnOcrCurrent" type="button" title="Chạy OCR Tiếng Việt (Tesseract vie) trên ảnh hiện tại">🔍 OCR</button>
+          <button class="btn btn-sm" id="btnFuseSides" type="button" title="Hợp nhất đối chiếu Mặt trước (OCR) + Mặt sau (MRZ / Ngày cấp)">🔀 Ghép 2 mặt</button>
           <button class="btn btn-sm" id="btnRefreshCourses" type="button">🔄 Tải khóa</button>
           <button class="btn btn-sm" id="btnResetDbForm" type="button">🧹 Làm trống</button>
         </div>
@@ -931,41 +951,22 @@
             <span><b>Địa chỉ QR gốc:</b> <span id="dbQrRawAddr">Chưa có dữ liệu QR (chụp hoặc chọn ảnh mặt có mã QR)</span></span>
             <span class="addr-note" id="dbAddrNote"></span>
           </div>
+          <div class="fusion-bar" id="dbFusionBar"></div>
           <div class="cand-box" id="dbAddrCandidates"></div>
         </div>
 
-        <div class="db-field c-6">
-          <label for="dbDvhcTT">Nơi cư trú — ĐVHC 2 cấp *</label>
+        <div class="db-field c-8">
+          <label for="dbDvhcTT">
+            <span>Nơi cư trú — ĐVHC 2 cấp *</span>
+            <span style="font-weight:500; color:#64748b;">Nơi ĐKKS mặc định giống nơi cư trú</span>
+          </label>
           <div class="ac-wrap">
             <input type="text" id="dbDvhcTT" placeholder="Gõ tìm xã/phường 2 cấp (vd: bạc liêu)..." autocomplete="off" />
             <input type="hidden" id="dbCodeTT" />
             <div class="ac-drop" id="dbDropTT"></div>
           </div>
         </div>
-        <div class="db-field c-6">
-          <label for="dbChiTietTT">
-            <span>Chi tiết cư trú (theo CCCD)</span>
-            <span style="font-weight:500;"><input type="checkbox" id="dbChkFillDetail" /> Tự điền từ QR</span>
-          </label>
-          <input type="text" id="dbChiTietTT" placeholder="Số nhà, khóm, ấp (có thể để trống)" />
-        </div>
-
-        <div class="db-field c-6">
-          <label for="dbDvhcCT">
-            <span>Nơi ĐKKS — ĐVHC 2 cấp *</span>
-            <span style="font-weight:500;"><input type="checkbox" id="dbChkSameAddr" checked /> Giống nơi cư trú</span>
-          </label>
-          <div class="ac-wrap">
-            <input type="text" id="dbDvhcCT" placeholder="Gõ tìm xã/phường 2 cấp..." autocomplete="off" disabled />
-            <input type="hidden" id="dbCodeCT" />
-            <div class="ac-drop" id="dbDropCT"></div>
-          </div>
-        </div>
-        <div class="db-field c-3">
-          <label for="dbChiTietCT">Chi tiết ĐKKS</label>
-          <input type="text" id="dbChiTietCT" placeholder="" disabled />
-        </div>
-        <div class="db-field c-3">
+        <div class="db-field c-4">
           <label for="dbCmndCu">CMND cũ / Ghi chú</label>
           <div style="display:flex; gap:4px;">
             <input type="text" id="dbCmndCu" placeholder="CMND cũ" style="width:48%;" />
@@ -1923,6 +1924,80 @@
     return (s0 >= s1) ? 90 : 270;
   }
 
+  // Classifies an upright landscape CCCD/Can Cuoc canvas as front ('mat_truoc'), back ('mat_sau'), or 'unknown'
+  function classifyCardVisualSide(canvas) {
+    if (!canvas || !canvas.width || !canvas.height) {
+      return { side: 'unknown', score: 0 };
+    }
+    const W = 200, H = 126;
+    const c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(canvas, 0, 0, W, H);
+    const d = ctx.getImageData(0, 0, W, H).data;
+
+    const scanBox = (x0f, y0f, x1f, y1f, fn) => {
+      const x0 = Math.floor(x0f * W), x1 = Math.ceil(x1f * W);
+      const y0 = Math.floor(y0f * H), y1 = Math.ceil(y1f * H);
+      let hit = 0, total = 0;
+      for (let y = y0; y < y1; y++) {
+        for (let x = x0; x < x1; x++) {
+          const i = (y * W + x) * 4;
+          hit += fn(d[i], d[i + 1], d[i + 2]);
+          total++;
+        }
+      }
+      return total ? hit / total : 0;
+    };
+
+    const isRedOrEmblem = (r, g, b) => (r > 115 && r - g > 20 && r - b > 35) ? 1 : 0;
+    const isGoldChip = (r, g, b) => (r > 115 && g > 95 && r - b > 28 && g - b > 18 && r >= g - 10) ? 1 : 0;
+
+    // Front cues (both 2021 CCCD gan chip & 2024 The Can cuoc): red Quoc huy top-left + red title top-center
+    const emblemTL = scanBox(0.03, 0.04, 0.25, 0.39, isRedOrEmblem);
+    const titleTop = scanBox(0.25, 0.14, 0.82, 0.42, isRedOrEmblem);
+
+    // Back cues (both 2021 & 2024): 3-line pale MRZ band at bottom + gold chip at left-middle
+    let activeRows = 0, satSum = 0, pxCnt = 0;
+    const my0 = Math.floor(0.64 * H), my1 = Math.ceil(0.94 * H);
+    const mx0 = Math.floor(0.06 * W), mx1 = Math.floor(0.94 * W);
+    for (let y = my0; y < my1; y++) {
+      let darkLeft = 0, darkMid = 0, darkRight = 0;
+      for (let x = mx0; x < mx1; x++) {
+        const i = (y * W + x) * 4;
+        const r = d[i], g = d[i + 1], b = d[i + 2];
+        const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+        const sat = Math.max(r, g, b) - Math.min(r, g, b);
+        satSum += sat;
+        pxCnt++;
+        if (luma < 115 && sat < 45) {
+          const rel = (x - mx0) / (mx1 - mx0);
+          if (rel < 0.33) darkLeft++;
+          else if (rel < 0.66) darkMid++;
+          else darkRight++;
+        }
+      }
+      if (darkLeft >= 3 && darkMid >= 3 && darkRight >= 3) activeRows++;
+    }
+    const avgSat = satSum / Math.max(1, pxCnt);
+    const mrzBot = (activeRows / Math.max(1, my1 - my0)) * (avgSat < 36 ? 1.0 : 0.25);
+    const chipLeft = scanBox(0.09, 0.30, 0.33, 0.68, isGoldChip);
+
+    const frontScore = emblemTL * 450 + titleTop * 320;
+    const backScore = mrzBot * 130 + chipLeft * 95;
+    const score = frontScore - backScore;
+
+    let side = 'unknown';
+    if ((emblemTL > 0.012 && score > 2.5) || score > 8) {
+      side = 'mat_truoc';
+    } else if ((mrzBot > 0.06 && emblemTL < 0.012) || score < -5) {
+      side = 'mat_sau';
+    }
+
+    return { side, score, emblemTL, titleTop, mrzBot, chipLeft };
+  }
+
   // ==================== FILTERING FOR PRINT ====================
   function applyPrintFilter(canvas, mode) {
     if (mode === 'original') return canvas;
@@ -1962,6 +2037,8 @@
   function rebuildCardOutput(card) {
     const warped = warpPerspectiveCard(card.srcCanvas, card.corners, card.alreadyCropped);
     const rotated = rotateCanvas(warped, card.rotationDeg);
+    card.warpedCanvas = rotated;
+    card.visualSideInfo = classifyCardVisualSide(rotated);
     const filtered = applyPrintFilter(rotated, filterSelect.value);
     card.outputCanvas = filtered;
     card.outputUrl = filtered.toDataURL('image/jpeg', 0.96);
@@ -1970,13 +2047,16 @@
   // ==================== FILE INGESTION ====================
   let ingestQueue = Promise.resolve();
   function handleFiles(fileList) {
-    const files = Array.from(fileList).filter(f => f.type.startsWith('image/') || /\.(jpe?g|png|webp|bmp)$/i.test(f.name));
+    const files = Array.from(fileList || []).filter(
+      f => f && ((f.type && f.type.startsWith('image/')) || /\.(jpe?g|jfif|png|webp|bmp|gif|heic|heif)$/i.test(f.name || ''))
+    );
     if (!files.length) return;
     ingestQueue = ingestQueue.then(() => processFileBatch(files)).catch(err => console.error('ingestQueue err:', err));
   }
 
   async function processFileBatch(files) {
     processingBar.classList.add('show');
+    const batchCards = [];
     for (let i = 0; i < files.length; i++) {
       const f = files[i];
       processingText.textContent = `Đang tự động cắt & xoay (${i + 1}/${files.length}): ${f.name}`;
@@ -1991,32 +2071,57 @@
         const card = {
           id: nextId++,
           name: f.name || `anh_${nextId}.jpg`,
+          origName: f.name || `anh_${nextId}.jpg`,
+          isFromServer: !!f._serverName,
           serverName: f._serverName || null,
+          preQr: f._preQr || '',
           srcCanvas,
           corners: det.corners,
           alreadyCropped: det.alreadyCropped,
           rotationDeg: rot,
           cropModeLabel: det.alreadyCropped ? 'Đã cắt sẵn' : 'Tự động cắt',
           rotateLabel: rot === 0 ? '' : `Tự xoay ${rot}°`,
+          visualSideInfo: null,
           outputCanvas: null,
           outputUrl: ''
         };
         rebuildCardOutput(card);
-        if (window.CCCD_QR_DB) {
-          try { await window.CCCD_QR_DB.tryDecodeCard(card, f._preQr || ''); } catch (e) { console.warn('QR/MRZ decode err:', e); }
-        }
-        const dupIdx = card.serverName
-          ? cards.findIndex(c => c.serverName && c.serverName.toLowerCase() === card.serverName.toLowerCase())
-          : -1;
-        if (dupIdx >= 0) {
-          cards[dupIdx] = card;
-        } else {
-          cards.push(card);
-        }
+        batchCards.push(card);
       } catch (err) {
         console.error('Lỗi đọc ảnh:', f.name, err);
       }
     }
+
+    if (batchCards.length && window.CCCD_QR_DB) {
+      processingText.textContent = `Đang đọc QR / OCR & lưu ${batchCards.length} ảnh...`;
+      try {
+        if (typeof window.CCCD_QR_DB.processBatchCards === 'function') {
+          await window.CCCD_QR_DB.processBatchCards(batchCards);
+        } else {
+          for (const card of batchCards) {
+            try { await window.CCCD_QR_DB.tryDecodeCard(card, card.preQr || ''); } catch (e) { console.warn('QR/MRZ decode err:', e); }
+          }
+        }
+      } catch (e) {
+        console.warn('Batch QR/MRZ decode err:', e);
+      }
+    }
+
+    const addedInBatch = new Set();
+    for (const card of batchCards) {
+      // Chi ghi de card cu khi la anh dong bo tu server (chup lai / poll trung ten),
+      // KHONG BAO GIO xoa/gop mat anh trong cung 1 luot chon/upload!
+      const dupIdx = (card.isFromServer && card.serverName)
+        ? cards.findIndex(c => !addedInBatch.has(c) && c.serverName && c.serverName.toLowerCase() === card.serverName.toLowerCase())
+        : -1;
+      if (dupIdx >= 0) {
+        cards[dupIdx] = card;
+      } else {
+        cards.push(card);
+      }
+      addedInBatch.add(card);
+    }
+
     processingBar.classList.remove('show');
     renderAll();
   }
@@ -2045,7 +2150,7 @@
             <div class="card-badges">
               <span class="badge ${card.alreadyCropped ? 'already' : 'auto-crop'}">${card.cropModeLabel}</span>
               ${card.rotateLabel ? `<span class="badge rotated">${card.rotateLabel}</span>` : ''}
-              ${card.qrData ? `<span class="badge ${(card.qrData.source === 'mrz' || card.qrData.source === 'win_ocr') ? 'rotated' : 'qr-ok'}" title="${escapeHtml(card.qrData.hoVaTen)}">${card.qrData.source === 'phone_qr' ? '⚡ QR (ĐT)' : (card.qrData.source === 'mrz' ? 'MRZ ✓' : (card.qrData.source === 'win_ocr' ? 'OCR ✓' : 'QR ✓'))}</span>` : ''}
+              ${card.qrData ? `<span class="badge ${card.qrData.source === 'fused' ? 'fused' : ((card.qrData.source === 'mrz' || card.qrData.source === 'win_ocr') ? 'rotated' : 'qr-ok')}" title="${escapeHtml(card.qrData.hoVaTen || '')}">${card.qrData.source === 'phone_qr' ? '⚡ QR (ĐT)' : (card.qrData.source === 'fused' ? '🔀 Hợp nhất ✓' : (card.qrData.source === 'mrz' ? 'MRZ ✓' : (card.qrData.source === 'win_ocr' ? 'OCR ✓' : 'QR ✓')))}</span>` : ''}
               ${card.savedToIdImg ? `<span class="badge already" title="Đã lưu tại D:\\GPLX\\ID_Img">💾 ID_Img</span>` : ''}
             </div>
           </div>
@@ -2780,6 +2885,7 @@
       seenServerFiles.set(name, ver || 0);
     }
   };
+  window.CCCD_GET_CARDS = () => cards;
   window.CCCD_RENDER_ALL = renderAll;
   renderAll();
 })();
@@ -2787,6 +2893,6 @@
 <script src="/lib/zxing_reader.js"></script>
 <script src="/lib/jsQR.js"></script>
 <script src="/lib/tess/tesseract.min.js"></script>
-<script src="/lib/qr_db.js?v=20261230_2"></script>
+<script src="/lib/qr_db.js?v=20261231_2"></script>
 </body>
 </html>

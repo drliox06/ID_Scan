@@ -42,6 +42,7 @@ namespace CccdPhoneServer
 
         private static readonly ConcurrentDictionary<Guid, BlockingCollection<byte[]>> _sseQueues = new ConcurrentDictionary<Guid, BlockingCollection<byte[]>>();
         private static readonly ConcurrentDictionary<string, string> _qrByFile = new ConcurrentDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        private static long _tempFileSeq = 0;
         private static readonly object _identityLock = new object();
         private static string _lastIdName = "";
         private static string _lastIdCC = "";
@@ -411,6 +412,7 @@ namespace CccdPhoneServer
                             catch { }
                         }
 
+                        bool noPrevId = headers.ContainsKey("x-no-prev-id") && headers["x-no-prev-id"] == "1";
                         string idName = "", idCC = "";
                         if (!string.IsNullOrEmpty(qrText) && qrText.Contains("|"))
                         {
@@ -425,7 +427,7 @@ namespace CccdPhoneServer
                                 }
                             }
                         }
-                        else if (side.IndexOf("sau", StringComparison.OrdinalIgnoreCase) >= 0)
+                        else if (!noPrevId && side.IndexOf("sau", StringComparison.OrdinalIgnoreCase) >= 0)
                         {
                             TryGetRecentIdentity(out idName, out idCC);
                         }
@@ -437,7 +439,8 @@ namespace CccdPhoneServer
                         }
                         else
                         {
-                            fileName = DateTime.Now.ToString("yyyyMMdd_HHmmss_fff") + "_" + side + ext;
+                            long seq = Interlocked.Increment(ref _tempFileSeq) % 1000;
+                            fileName = DateTime.Now.ToString("yyyyMMdd_HHmmss_fff") + "_" + seq.ToString("D3") + "_" + side + ext;
                         }
 
                         string fullPath = Path.Combine(_uploadsDir, fileName);
@@ -686,7 +689,7 @@ namespace CccdPhoneServer
             sb.Append("Content-Type: ").Append(contentType).Append("\r\n");
             sb.Append("Content-Length: ").Append(body.Length).Append("\r\n");
             sb.Append("Access-Control-Allow-Origin: *\r\n");
-            sb.Append("Access-Control-Allow-Headers: Content-Type, X-Side, X-Filename, X-QR-Data, X-HoTen, X-SoCC, X-Overwrite-Name\r\n");
+            sb.Append("Access-Control-Allow-Headers: Content-Type, X-Side, X-Filename, X-QR-Data, X-HoTen, X-SoCC, X-Overwrite-Name, X-No-Prev-Id\r\n");
             sb.Append("Connection: close\r\n");
             if (extraHeaders != null)
             {
@@ -744,8 +747,8 @@ namespace CccdPhoneServer
         private static string GuessSide(string name)
         {
             string low = (name ?? "").ToLowerInvariant();
-            if (low.Contains("mat_truoc") || low.Contains("mat truoc") || low.Contains("front")) return "mat_truoc";
-            if (low.Contains("mat_sau") || low.Contains("mat sau") || low.Contains("back")) return "mat_sau";
+            if (low.Contains("mat_truoc") || low.Contains("mat truoc") || low.Contains("mattruoc") || low.Contains("front")) return "mat_truoc";
+            if (low.Contains("mat_sau") || low.Contains("mat sau") || low.Contains("matsau") || low.Contains("back")) return "mat_sau";
             return "cccd";
         }
 
@@ -818,25 +821,56 @@ namespace CccdPhoneServer
             return false;
         }
 
+        private static bool IsValidYmd(string s)
+        {
+            if (string.IsNullOrEmpty(s) || s.Length != 8) return false;
+            for (int i = 0; i < 8; i++) if (!char.IsDigit(s[i])) return false;
+            int y = int.Parse(s.Substring(0, 4));
+            int m = int.Parse(s.Substring(4, 2));
+            int d = int.Parse(s.Substring(6, 2));
+            return y >= 2000 && y <= 2100 && m >= 1 && m <= 12 && d >= 1 && d <= 31;
+        }
+
+        private static string ExtractDateFromFileName(string name)
+        {
+            if (!string.IsNullOrEmpty(name))
+            {
+                string stem = Path.GetFileNameWithoutExtension(name);
+                // Dinh dang moi: SoCC_Ho_Va_Ten_MatTruoc_yyyyMMdd
+                if (stem.Length >= 9 && stem[stem.Length - 9] == '_')
+                {
+                    string tail = stem.Substring(stem.Length - 8);
+                    if (IsValidYmd(tail)) return tail;
+                }
+                // Dinh dang file tam (yyyyMMdd_HHmmss_...) hoac dinh dang cu (yyyyMMdd- ...)
+                if (stem.Length >= 9 && (stem[8] == '_' || stem[8] == '-'))
+                {
+                    string head = stem.Substring(0, 8);
+                    if (IsValidYmd(head)) return head;
+                }
+            }
+            return DateTime.Now.ToString("yyyyMMdd");
+        }
+
         private static string FormatSideLabel(string side)
         {
             string low = (side ?? "").ToLowerInvariant();
-            if (low.Contains("sau") || low.Contains("back")) return "Mat Sau";
-            return "Mat Truoc";
+            if (low.Contains("sau") || low.Contains("back")) return "MatSau";
+            return "MatTruoc";
         }
 
         private static string BuildFormattedPhotoName(string hoVaTen, string soCC, string side, string ext, string dateStr)
         {
-            string cleanName = RemoveDiacriticsTitleCase(hoVaTen);
+            string cleanName = RemoveDiacriticsTitleCase(hoVaTen).Replace(" ", "_");
             if (string.IsNullOrEmpty(cleanName)) cleanName = "ChuaRoTen";
             string cleanCC = DigitsOnly(soCC);
             if (string.IsNullOrEmpty(cleanCC)) cleanCC = "KhongSo";
             string sideLabel = FormatSideLabel(side);
-            if (string.IsNullOrEmpty(dateStr) || dateStr.Length != 8) dateStr = DateTime.Now.ToString("yyyyMMdd");
+            if (!IsValidYmd(dateStr)) dateStr = DateTime.Now.ToString("yyyyMMdd");
             if (string.IsNullOrEmpty(ext)) ext = ".jpg";
 
-            // Cau truc: yyyyMMdd- Ho Va Ten - So CC - Mat Truoc (or Mat Sau) — trung ten se ghi de
-            return dateStr + "- " + cleanName + " - " + cleanCC + " - " + sideLabel + ext;
+            // Cau truc: SoCC_Ho_Va_Ten_MatTruoc_yyyyMMdd.jpg (hoac MatSau) — trung ten se ghi de
+            return cleanCC + "_" + cleanName + "_" + sideLabel + "_" + dateStr + ext;
         }
 
         private static void HandlePhotoRename(Stream ssl, byte[] body)
@@ -869,9 +903,7 @@ namespace CccdPhoneServer
                     return;
                 }
 
-                string dateStr = (oldName.Length >= 8 && oldName.Substring(0, 8).All(char.IsDigit))
-                    ? oldName.Substring(0, 8)
-                    : DateTime.Now.ToString("yyyyMMdd");
+                string dateStr = ExtractDateFromFileName(oldName);
                 string ext = Path.GetExtension(oldName);
                 string newName = BuildFormattedPhotoName(hoVaTen, soCC, side, ext, dateStr);
                 string newPath = Path.Combine(_uploadsDir, newName);
@@ -938,9 +970,7 @@ namespace CccdPhoneServer
                 if (!string.IsNullOrEmpty(hoVaTen) && !string.IsNullOrEmpty(soCC))
                 {
                     RememberIdentity(hoVaTen, soCC);
-                    string dateStr = (!string.IsNullOrEmpty(overwriteName) && overwriteName.Length >= 8 && overwriteName.Substring(0, 8).All(char.IsDigit))
-                        ? overwriteName.Substring(0, 8)
-                        : DateTime.Now.ToString("yyyyMMdd");
+                    string dateStr = ExtractDateFromFileName(overwriteName);
                     newName = BuildFormattedPhotoName(hoVaTen, soCC, side, ".jpg", dateStr);
                 }
                 else if (!string.IsNullOrEmpty(overwriteName))
@@ -949,7 +979,8 @@ namespace CccdPhoneServer
                 }
                 else
                 {
-                    newName = DateTime.Now.ToString("yyyyMMdd_HHmmss_fff") + "_" + side + ".jpg";
+                    long seq = Interlocked.Increment(ref _tempFileSeq) % 1000;
+                    newName = DateTime.Now.ToString("yyyyMMdd_HHmmss_fff") + "_" + seq.ToString("D3") + "_" + side + ".jpg";
                 }
 
                 string fullPath = Path.Combine(_uploadsDir, newName);
