@@ -1,0 +1,17 @@
+# Logs (chứa dữ liệu CCCD thực tế, không đẩy lên GitHub)
+server.log
+qr_log.csv
+*.log
+*_log.csv
+
+# Chứng chỉ HTTPS nội bộ (tự tạo lại bởi ensure_cert.ps1)
+certs/
+
+# File thực thi tự biên dịch từ server.cs bởi Start_Server.bat
+CCCD_Server.exe
+CCCD_Service.exe
+
+# Tạm & hệ điều hành
+*.tmp
+Thumbs.db
+.DS_Store

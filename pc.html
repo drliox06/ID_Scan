@@ -1,0 +1,2792 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>In CCCD ra A4 (Offline)</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --panel: #ffffff;
+    --border: #cbd5e1;
+    --text: #0f172a;
+    --muted: #64748b;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --success: #059669;
+    --danger: #dc2626;
+    --radius: 10px;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.4;
+  }
+
+  /* ===== TOP TOOLBAR ===== */
+  .toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: #ffffff;
+    border-bottom: 1px solid var(--border);
+    padding: 10px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 16px;
+    color: var(--primary);
+    margin-right: 6px;
+  }
+
+  .brand small {
+    font-weight: 500;
+    font-size: 11px;
+    color: var(--success);
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    padding: 2px 6px;
+    border-radius: 99px;
+  }
+
+  .ctrl-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+  }
+
+  .ctrl-group label {
+    color: var(--muted);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  select, input[type="number"] {
+    padding: 5px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 13px;
+    background: #fff;
+    color: var(--text);
+  }
+
+  input[type="number"] {
+    width: 64px;
+  }
+
+  .custom-size {
+    display: none;
+    align-items: center;
+    gap: 4px;
+    font-size: 13px;
+  }
+
+  .custom-size.show {
+    display: flex;
+  }
+
+  .spacer { flex: 1; }
+
+  .btn {
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--text);
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background 0.15s, border-color 0.15s;
+    white-space: nowrap;
+  }
+
+  .btn:hover:not(:disabled) {
+    background: #f8fafc;
+    border-color: #94a3b8;
+  }
+
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .btn-primary {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--primary-hover);
+    border-color: var(--primary-hover);
+  }
+
+  .btn-success {
+    background: var(--success);
+    border-color: var(--success);
+    color: #fff;
+  }
+  .btn-success:hover:not(:disabled) {
+    background: #047857;
+    border-color: #047857;
+  }
+
+  .btn-danger {
+    color: var(--danger);
+    border-color: #fecaca;
+    background: #fef2f2;
+  }
+  .btn-danger:hover:not(:disabled) {
+    background: #fee2e2;
+  }
+
+  .btn-sm {
+    padding: 4px 8px;
+    font-size: 12px;
+    border-radius: 6px;
+  }
+
+  /* ===== MAIN LAYOUT ===== */
+  .workspace {
+    display: grid;
+    grid-template-columns: 370px 1fr;
+    gap: 16px;
+    padding: 16px;
+    min-height: calc(100vh - 60px);
+    align-items: start;
+  }
+
+  @media (max-width: 1024px) {
+    .workspace {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* ===== LEFT SIDEBAR ===== */
+  .sidebar {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    position: sticky;
+    top: 72px;
+    max-height: calc(100vh - 88px);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .dropzone {
+    border: 2px dashed #93c5fd;
+    background: #eff6ff;
+    border-radius: 8px;
+    padding: 8px 10px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s;
+    flex-shrink: 0;
+  }
+
+  .dropzone.dragover {
+    border-color: var(--primary);
+    background: #dbeafe;
+    transform: scale(1.01);
+  }
+
+  .dropzone strong {
+    display: block;
+    font-size: 13px;
+    color: #1e40af;
+    margin-bottom: 1px;
+  }
+
+  .dropzone span {
+    font-size: 11px;
+    color: #475569;
+  }
+
+  .phone-box {
+    border: 1px solid #bfdbfe;
+    background: #f0f9ff;
+    border-radius: 8px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex-shrink: 0;
+    margin-top: auto;
+  }
+  .phone-box-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #0f172a;
+  }
+  .sse-badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 99px;
+    background: #dcfce7;
+    color: #166534;
+    border: 1px solid #86efac;
+  }
+  .sse-badge.err {
+    background: #fee2e2;
+    color: #991b1b;
+    border-color: #fca5a5;
+  }
+  .phone-url-row {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .phone-url {
+    flex: 1;
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 12px;
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 5px 8px;
+    color: #0369a1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .phone-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .phone-tip {
+    font-size: 11px;
+    color: #475569;
+    line-height: 1.35;
+  }
+
+  .stats-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: var(--muted);
+    padding: 0 2px;
+  }
+
+  .card-list {
+    flex: 1;
+    min-height: 120px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-right: 4px;
+  }
+
+  .card-item {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px;
+    background: #f8fafc;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .card-item-top {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .card-thumb {
+    width: 96px;
+    height: 60px;
+    object-fit: contain;
+    background: #e2e8f0;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+
+  .card-meta {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .card-name {
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .card-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 4px;
+  }
+
+  .badge {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 99px;
+    background: #e2e8f0;
+    color: #334155;
+  }
+  .badge.auto-crop { background: #dcfce7; color: #166534; }
+  .badge.already { background: #e0f2fe; color: #075985; }
+  .badge.rotated { background: #fef3c7; color: #92400e; }
+
+  .card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  /* ===== RIGHT PREVIEW AREA ===== */
+  .preview-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .empty-state {
+    background: #fff;
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 48px 32px;
+    text-align: center;
+    max-width: 540px;
+    margin-top: 32px;
+    color: var(--muted);
+  }
+
+  .empty-state h2 {
+    margin: 0 0 8px;
+    font-size: 18px;
+    color: var(--text);
+  }
+
+  .empty-state p {
+    margin: 6px 0;
+    font-size: 14px;
+  }
+
+  .print-tip {
+    font-size: 12px;
+    color: #475569;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    padding: 8px 12px;
+    border-radius: 8px;
+    max-width: 210mm;
+    width: 100%;
+  }
+
+  /* ===== A4 SHEET ===== */
+  .a4-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .page-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  .a4-sheet {
+    width: 210mm;
+    height: 297mm;
+    background: #ffffff;
+    box-shadow: 0 6px 24px rgba(15, 23, 42, 0.14);
+    padding: 10mm 8mm;
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    justify-content: center;
+    align-content: start;
+    gap: var(--card-gap, 6mm);
+    overflow: hidden;
+    page-break-after: always;
+    break-after: page;
+  }
+
+  .a4-sheet:last-of-type {
+    page-break-after: auto;
+    break-after: auto;
+  }
+
+  .a4-card-slot {
+    width: var(--card-w, 9.4cm);
+    height: var(--card-h, 6.0cm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    cursor: pointer;
+    overflow: hidden;
+  }
+
+  .a4-card-slot.bordered {
+    outline: 0.4pt solid #94a3b8;
+  }
+
+  .a4-card-slot img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+
+  .a4-card-slot:hover::after {
+    content: "Bấm để cắt / xoay lại";
+    position: absolute;
+    inset: 0;
+    background: rgba(37, 99, 235, 0.22);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.6);
+  }
+
+  /* ===== LOADING OVERLAY ===== */
+  .processing-bar {
+    display: none;
+    background: #1e293b;
+    color: #fff;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    align-items: center;
+    gap: 8px;
+  }
+  .processing-bar.show {
+    display: flex;
+  }
+
+  /* ===== CROP MODAL ===== */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.72);
+    z-index: 200;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  .modal {
+    background: #fff;
+    border-radius: 12px;
+    max-width: 960px;
+    width: 100%;
+    max-height: 94vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+  }
+
+  .modal-header {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .modal-header h3 {
+    margin: 0;
+    font-size: 15px;
+  }
+
+  .modal-body {
+    padding: 14px;
+    background: #0f172a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: auto;
+    position: relative;
+    min-height: 360px;
+    flex: 1;
+  }
+
+  #cropCanvas {
+    max-width: 100%;
+    max-height: 68vh;
+    cursor: crosshair;
+    touch-action: none;
+    user-select: none;
+    display: block;
+  }
+
+  .modal-footer {
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    background: #fff;
+  }
+
+  .modal-hint {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* ===== RIGHT COLUMN & DB INSERT PANEL ===== */
+  .right-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+  }
+  .db-panel {
+    display: none;
+    width: 100%;
+    max-width: 210mm;
+    background: #fff;
+    border: 1px solid #93c5fd;
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    box-shadow: 0 2px 10px rgba(37, 99, 235, 0.08);
+    flex-direction: column;
+    gap: 9px;
+  }
+  .db-panel.open { display: flex; }
+  .db-panel-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    border-bottom: 1px solid #e2e8f0;
+    padding-bottom: 7px;
+  }
+  .db-panel-head h3 {
+    margin: 0;
+    font-size: 14px;
+    color: #1e3a8a;
+  }
+  .db-grid {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 8px 10px;
+    align-items: end;
+  }
+  .db-field {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+  .db-field label {
+    font-size: 11px;
+    font-weight: 700;
+    color: #475569;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .db-field input[type="text"], .db-field select {
+    width: 100%;
+    padding: 7px 9px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 13px;
+    line-height: 1.5;
+    min-height: 36px;
+    color: #0f172a;
+    background: #fff;
+  }
+  #dbHoTen {
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.65;
+    padding: 8px 10px;
+    min-height: 40px;
+  }
+  .db-row-info {
+    grid-column: span 12;
+    display: grid;
+    grid-template-columns: 3.6fr 2.2fr 1.7fr 1.35fr 1.7fr;
+    gap: 8px 10px;
+    align-items: end;
+  }
+  .db-field input:disabled { background: #f1f5f9; color: #64748b; }
+  .c-2 { grid-column: span 2; }
+  .c-3 { grid-column: span 3; }
+  .c-4 { grid-column: span 4; }
+  .c-5 { grid-column: span 5; }
+  .c-6 { grid-column: span 6; }
+  .c-7 { grid-column: span 7; }
+  .c-8 { grid-column: span 8; }
+  .c-10 { grid-column: span 10; }
+  .c-12 { grid-column: span 12; }
+  .qr-raw-bar {
+    font-size: 11.5px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 5px 8px;
+    color: #334155;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .addr-note { font-size: 11px; font-weight: 600; }
+  .addr-note.ok { color: #059669; }
+  .addr-note.warn { color: #b45309; }
+  .cand-box { display: flex; flex-wrap: wrap; gap: 5px; }
+  .cand-chip {
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 99px;
+    border: 1px solid #93c5fd;
+    background: #eff6ff;
+    color: #1d4ed8;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .cand-chip:hover { background: #dbeafe; }
+  .ac-wrap { position: relative; }
+  .ac-drop {
+    display: none;
+    position: absolute;
+    left: 0; right: 0; top: 100%;
+    z-index: 60;
+    background: #fff;
+    border: 1px solid #94a3b8;
+    border-radius: 6px;
+    max-height: 210px;
+    overflow-y: auto;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
+  }
+  .ac-drop.open { display: block; }
+  .ac-item {
+    padding: 6px 9px;
+    font-size: 12px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .ac-item:hover { background: #eff6ff; }
+  .ac-item small { color: #64748b; font-family: monospace; }
+  .db-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 4px;
+    border-top: 1px solid #e2e8f0;
+  }
+  .db-status {
+    font-size: 12px;
+    font-weight: 600;
+    color: #475569;
+    flex: 1;
+    min-width: 200px;
+  }
+  .db-status.ok { color: #059669; }
+  .db-status.warn { color: #b45309; }
+  .db-status.err { color: #dc2626; }
+  .db-status.busy { color: #2563eb; }
+  .badge.qr-ok { background: #d1fae5; color: #065f46; border: 1px solid #6ee7b7; }
+
+  /* ===== PRINT STYLES ===== */
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+
+  @media print {
+    body {
+      background: #fff !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+    .toolbar, .sidebar, .db-panel, .print-tip, .page-label, .empty-state, .modal-backdrop, .processing-bar {
+      display: none !important;
+    }
+    .workspace {
+      display: block !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      min-height: 0 !important;
+    }
+    .preview-area {
+      display: block !important;
+      gap: 0 !important;
+    }
+    .a4-wrapper {
+      display: block !important;
+      gap: 0 !important;
+    }
+    .a4-sheet {
+      box-shadow: none !important;
+      margin: 0 !important;
+      width: 210mm !important;
+      height: 297mm !important;
+    }
+    .a4-card-slot:hover::after {
+      display: none !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header class="toolbar">
+  <div class="brand">
+    <span>🪪 In CCCD A4</span>
+    <small>HTTPS · Nhận từ ĐT</small>
+  </div>
+
+  <button class="btn btn-primary" id="btnPickFiles">➕ Thêm ảnh</button>
+  <input type="file" id="fileInput" accept="image/*" multiple hidden />
+
+  <div class="ctrl-group">
+    <label for="perPageSelect">Số ảnh/trang:</label>
+    <select id="perPageSelect">
+      <option value="6" selected>6 ảnh (2×3 · Mẫu Doc2)</option>
+      <option value="8">8 ảnh (2×4 · Tiết kiệm)</option>
+      <option value="4">4 ảnh (2×2 · Rộng rãi)</option>
+    </select>
+  </div>
+
+  <div class="ctrl-group">
+    <label for="sizePreset">Cỡ thẻ:</label>
+    <select id="sizePreset">
+      <option value="9.4x6.0" selected>9.4 × 6.0 cm (Mẫu Doc2)</option>
+      <option value="8.56x5.4">8.56 × 5.4 cm (Chuẩn 1:1)</option>
+      <option value="custom">Tuỳ chỉnh (cm)</option>
+    </select>
+    <div class="custom-size" id="customSizeBox">
+      <input type="number" id="customW" value="9.4" min="3" max="18" step="0.1" title="Rộng (cm)" />
+      <span>×</span>
+      <input type="number" id="customH" value="6.0" min="2" max="14" step="0.1" title="Cao (cm)" />
+      <span>cm</span>
+    </div>
+  </div>
+
+  <div class="ctrl-group">
+    <label for="filterSelect">Màu in:</label>
+    <select id="filterSelect">
+      <option value="original">Ảnh gốc</option>
+      <option value="enhance" selected>Rõ nét (Khuyên dùng)</option>
+      <option value="bright">Sáng hơn (+18%)</option>
+      <option value="bw">Đen trắng (In laser)</option>
+    </select>
+  </div>
+
+  <div class="ctrl-group">
+    <label style="cursor:pointer; display:flex; align-items:center; gap:4px;">
+      <input type="checkbox" id="borderToggle" /> Viền mảnh
+    </label>
+  </div>
+
+  <div class="spacer"></div>
+
+  <button class="btn" id="btnToggleDb" type="button" style="border-color:#93c5fd; background:#eff6ff; color:#1d4ed8;">💾 Nhập DB</button>
+  <button class="btn btn-success" id="btnDocx" disabled>📄 Tải Word (.docx)</button>
+  <button class="btn btn-primary" id="btnPrint" disabled>🖨️ In / Lưu PDF</button>
+  <button class="btn btn-danger btn-sm" id="btnClear" disabled>Xoá hết</button>
+</header>
+
+<main class="workspace">
+  <aside class="sidebar">
+    <div class="dropzone" id="dropzone">
+      <strong>📥 Kéo thả ảnh CCCD vào đây</strong>
+      <span>Bấm chọn nhiều ảnh hoặc dán Ctrl+V · Tự cắt &amp; xoay</span>
+    </div>
+
+    <div class="processing-bar" id="processingBar">
+      <span id="processingText">Đang xử lý ảnh...</span>
+    </div>
+
+    <div class="stats-bar">
+      <span id="statsCount">0 ảnh · 0 trang A4</span>
+      <span>Kéo nút ↑/↓ để đổi thứ tự</span>
+    </div>
+
+    <div class="card-list" id="cardList"></div>
+
+    <div class="phone-box" id="phoneBox">
+      <div class="phone-box-head">
+        <span>📱 Chụp từ Điện thoại</span>
+        <span class="sse-badge" id="sseStatus">⏳ Đang nối...</span>
+      </div>
+      <div class="phone-url-row">
+        <input class="phone-url" id="mobileUrlInput" type="text" readonly value="Đang lấy địa chỉ..." />
+        <button class="btn btn-sm" id="btnCopyMobileUrl" type="button">📋 Copy</button>
+      </div>
+      <div class="phone-actions">
+        <button class="btn btn-sm" id="btnLoadServerPhotos" type="button">🔄 Tải lại ảnh</button>
+        <a class="btn btn-sm" href="/api/qr/log" style="text-decoration:none;">📋 Log QR</a>
+        <a class="btn btn-sm" href="/cert.cer" style="text-decoration:none;">📜 Chứng chỉ</a>
+        <button class="btn btn-sm btn-danger" id="btnClearServer" type="button">Xoá tạm</button>
+      </div>
+      <div class="phone-tip">
+        Mở link bằng trình duyệt ĐT (cùng Wi-Fi). Ảnh chụp tự nhảy vào danh sách trên.
+      </div>
+    </div>
+  </aside>
+
+  <div class="right-col">
+    <section class="db-panel open" id="dbPanel">
+      <div class="db-panel-head">
+        <h3>💾 Đọc QR / OCR CCCD &amp; Lưu hồ sơ vào SQL Server (GPLX_CDB_CSDT)</h3>
+        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+          <span class="badge" id="dbOcrBadge">OCR: ...</span>
+          <button class="btn btn-sm" id="btnOcrCurrent" type="button" title="Chạy Windows OCR trên ảnh hiện tại">🔍 OCR</button>
+          <button class="btn btn-sm" id="btnRefreshCourses" type="button">🔄 Tải khóa</button>
+          <button class="btn btn-sm" id="btnResetDbForm" type="button">🧹 Làm trống</button>
+        </div>
+      </div>
+
+      <div class="db-grid">
+        <div class="db-field c-10">
+          <label for="dbCourse">Khóa học</label>
+          <select id="dbCourse"></select>
+        </div>
+        <div class="db-field c-2">
+          <label for="dbSoHoSo">Số hồ sơ</label>
+          <input type="text" id="dbSoHoSo" placeholder="035" />
+        </div>
+
+        <div class="db-row-info">
+          <div class="db-field">
+            <label for="dbHoTen">Họ và tên *</label>
+            <input type="text" id="dbHoTen" placeholder="NGUYỄN VĂN A" />
+          </div>
+          <div class="db-field">
+            <label for="dbCccd">Số CCCD *</label>
+            <input type="text" id="dbCccd" placeholder="12 chữ số" />
+          </div>
+          <div class="db-field">
+            <label for="dbNgaySinh">Ngày sinh *</label>
+            <input type="text" id="dbNgaySinh" placeholder="dd/MM/yyyy" />
+          </div>
+          <div class="db-field">
+            <label for="dbGioiTinh">Giới tính</label>
+            <select id="dbGioiTinh">
+              <option value="M">Nam</option>
+              <option value="F">Nữ</option>
+            </select>
+          </div>
+          <div class="db-field">
+            <label for="dbNgayCap">Ngày cấp</label>
+            <input type="text" id="dbNgayCap" placeholder="dd/MM/yyyy" />
+          </div>
+        </div>
+
+        <div class="db-field c-12">
+          <div class="qr-raw-bar">
+            <span><b>Địa chỉ QR gốc:</b> <span id="dbQrRawAddr">Chưa có dữ liệu QR (chụp hoặc chọn ảnh mặt có mã QR)</span></span>
+            <span class="addr-note" id="dbAddrNote"></span>
+          </div>
+          <div class="cand-box" id="dbAddrCandidates"></div>
+        </div>
+
+        <div class="db-field c-6">
+          <label for="dbDvhcTT">Nơi cư trú — ĐVHC 2 cấp *</label>
+          <div class="ac-wrap">
+            <input type="text" id="dbDvhcTT" placeholder="Gõ tìm xã/phường 2 cấp (vd: bạc liêu)..." autocomplete="off" />
+            <input type="hidden" id="dbCodeTT" />
+            <div class="ac-drop" id="dbDropTT"></div>
+          </div>
+        </div>
+        <div class="db-field c-6">
+          <label for="dbChiTietTT">
+            <span>Chi tiết cư trú (theo CCCD)</span>
+            <span style="font-weight:500;"><input type="checkbox" id="dbChkFillDetail" /> Tự điền từ QR</span>
+          </label>
+          <input type="text" id="dbChiTietTT" placeholder="Số nhà, khóm, ấp (có thể để trống)" />
+        </div>
+
+        <div class="db-field c-6">
+          <label for="dbDvhcCT">
+            <span>Nơi ĐKKS — ĐVHC 2 cấp *</span>
+            <span style="font-weight:500;"><input type="checkbox" id="dbChkSameAddr" checked /> Giống nơi cư trú</span>
+          </label>
+          <div class="ac-wrap">
+            <input type="text" id="dbDvhcCT" placeholder="Gõ tìm xã/phường 2 cấp..." autocomplete="off" disabled />
+            <input type="hidden" id="dbCodeCT" />
+            <div class="ac-drop" id="dbDropCT"></div>
+          </div>
+        </div>
+        <div class="db-field c-3">
+          <label for="dbChiTietCT">Chi tiết ĐKKS</label>
+          <input type="text" id="dbChiTietCT" placeholder="" disabled />
+        </div>
+        <div class="db-field c-3">
+          <label for="dbCmndCu">CMND cũ / Ghi chú</label>
+          <div style="display:flex; gap:4px;">
+            <input type="text" id="dbCmndCu" placeholder="CMND cũ" style="width:48%;" />
+            <input type="text" id="dbGhiChu" placeholder="Ghi chú" style="width:52%;" />
+            <input type="hidden" id="dbNoiCap" value="00" />
+          </div>
+        </div>
+      </div>
+
+      <div class="db-footer">
+        <div class="db-status" id="dbStatus">Sẵn sàng — chụp/thêm ảnh CCCD có mã QR để tự điền thông tin.</div>
+        <button class="btn btn-success" id="btnInsertDb" type="button">💾 Lưu vào SQL Server</button>
+      </div>
+    </section>
+
+    <section class="preview-area" id="previewArea">
+      <div class="empty-state" id="emptyState">
+        <h2>Chưa có ảnh nào</h2>
+        <p>Kéo thả các ảnh như <b>1.jpg, 2.jpg</b> hoặc các ảnh CCCD khác vào khung bên trái.</p>
+        <p>Công cụ sẽ tự động tìm 4 góc thẻ, nắn thẳng, xoay nằm ngang đúng chiều trên/dưới và xếp lên trang A4 để bạn in hoặc tải thành file <b>.docx</b>.</p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- Modal cắt lại 4 góc -->
+<div class="modal-backdrop" id="cropModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="cropModalTitle">Chỉnh 4 góc cắt thẻ</h3>
+      <button class="btn btn-sm" id="btnCloseCrop">✕ Đóng</button>
+    </div>
+    <div class="modal-body">
+      <canvas id="cropCanvas"></canvas>
+    </div>
+    <div class="modal-footer">
+      <span class="modal-hint">Kéo 4 chấm tròn vào 4 góc của thẻ CCCD rồi bấm <b>Áp dụng</b>.</span>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-sm" id="btnCropAuto">✨ Tự bắt góc lại</button>
+        <button class="btn btn-sm" id="btnCropFull">⬜ Chọn toàn ảnh</button>
+        <button class="btn btn-sm" id="btnCropCancel">Huỷ</button>
+        <button class="btn btn-primary btn-sm" id="btnCropApply">✓ Áp dụng cắt</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ==================== STATE ====================
+  const cards = []; // { id, name, srcCanvas, corners, alreadyCropped, rotationDeg, cropModeLabel, rotateLabel, outputCanvas, outputUrl }
+  let nextId = 1;
+  let editingCardId = null;
+  let modalCorners = null;
+  let draggingCornerIdx = -1;
+  let modalScale = 1;
+
+  // ==================== DOM ====================
+  const fileInput = document.getElementById('fileInput');
+  const btnPickFiles = document.getElementById('btnPickFiles');
+  const dropzone = document.getElementById('dropzone');
+  const processingBar = document.getElementById('processingBar');
+  const processingText = document.getElementById('processingText');
+  const cardList = document.getElementById('cardList');
+  const previewArea = document.getElementById('previewArea');
+  const emptyState = document.getElementById('emptyState');
+  const statsCount = document.getElementById('statsCount');
+  const perPageSelect = document.getElementById('perPageSelect');
+  const sizePreset = document.getElementById('sizePreset');
+  const customSizeBox = document.getElementById('customSizeBox');
+  const customW = document.getElementById('customW');
+  const customH = document.getElementById('customH');
+  const filterSelect = document.getElementById('filterSelect');
+  const borderToggle = document.getElementById('borderToggle');
+  const btnDocx = document.getElementById('btnDocx');
+  const btnPrint = document.getElementById('btnPrint');
+  const btnClear = document.getElementById('btnClear');
+
+  const cropModal = document.getElementById('cropModal');
+  const cropModalTitle = document.getElementById('cropModalTitle');
+  const cropCanvas = document.getElementById('cropCanvas');
+  const btnCloseCrop = document.getElementById('btnCloseCrop');
+  const btnCropCancel = document.getElementById('btnCropCancel');
+  const btnCropAuto = document.getElementById('btnCropAuto');
+  const btnCropFull = document.getElementById('btnCropFull');
+  const btnCropApply = document.getElementById('btnCropApply');
+
+  // ==================== HELPERS ====================
+  function getCardDimensionsCm() {
+    const val = sizePreset.value;
+    if (val === '9.4x6.0') return { w: 9.4, h: 6.0 };
+    if (val === '8.56x5.4') return { w: 8.56, h: 5.4 };
+    const w = Math.max(3, Math.min(18, parseFloat(customW.value) || 9.4));
+    const h = Math.max(2, Math.min(14, parseFloat(customH.value) || 6.0));
+    return { w, h };
+  }
+
+  function clamp(v, lo, hi) {
+    return v < lo ? lo : (v > hi ? hi : v);
+  }
+
+  function dist(a, b) {
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  }
+
+  // ==================== IMAGE LOADING ====================
+  async function loadFileToCanvas(file) {
+    let bitmap = null;
+    try {
+      if (typeof createImageBitmap === 'function') {
+        bitmap = await createImageBitmap(file);
+      }
+    } catch (_) {
+      bitmap = null;
+    }
+
+    if (bitmap) {
+      const maxDim = 3600;
+      const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height));
+      const w = Math.max(1, Math.round(bitmap.width * scale));
+      const h = Math.max(1, Math.round(bitmap.height * scale));
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(bitmap, 0, 0, w, h);
+      bitmap.close();
+      return c;
+    }
+
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 3600;
+        const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+        const w = Math.max(1, Math.round(img.naturalWidth * scale));
+        const h = Math.max(1, Math.round(img.naturalHeight * scale));
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const ctx = c.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        resolve(c);
+      };
+      img.onerror = (err) => {
+        URL.revokeObjectURL(url);
+        reject(err);
+      };
+      img.src = url;
+    });
+  }
+
+  // ==================== AUTO-CROP: CARD QUAD DETECTION ====================
+  function boxBlurFloat(arr, w, h, radius) {
+    const tmp = new Float32Array(w * h);
+    const out = new Float32Array(w * h);
+    // horizontal
+    for (let y = 0; y < h; y++) {
+      let sum = 0;
+      const row = y * w;
+      for (let x = -radius; x <= radius; x++) {
+        sum += arr[row + clamp(x, 0, w - 1)];
+      }
+      const win = radius * 2 + 1;
+      for (let x = 0; x < w; x++) {
+        tmp[row + x] = sum / win;
+        const addIdx = clamp(x + radius + 1, 0, w - 1);
+        const remIdx = clamp(x - radius, 0, w - 1);
+        sum += arr[row + addIdx] - arr[row + remIdx];
+      }
+    }
+    // vertical
+    const win = radius * 2 + 1;
+    for (let x = 0; x < w; x++) {
+      let sum = 0;
+      for (let y = -radius; y <= radius; y++) {
+        sum += tmp[clamp(y, 0, h - 1) * w + x];
+      }
+      for (let y = 0; y < h; y++) {
+        out[y * w + x] = sum / win;
+        const addIdx = clamp(y + radius + 1, 0, h - 1);
+        const remIdx = clamp(y - radius, 0, h - 1);
+        sum += tmp[addIdx * w + x] - tmp[remIdx * w + x];
+      }
+    }
+    return out;
+  }
+
+  function otsuThreshold(values, maxVal = 255) {
+    const bins = 256;
+    const hist = new Int32Array(bins);
+    for (let i = 0; i < values.length; i++) {
+      const b = clamp(Math.round((values[i] / maxVal) * 255), 0, 255);
+      hist[b]++;
+    }
+    const total = values.length;
+    let sumAll = 0;
+    for (let i = 0; i < bins; i++) sumAll += i * hist[i];
+    let sumB = 0, wB = 0, varMax = -1, thresh = 60;
+    for (let t = 0; t < bins; t++) {
+      wB += hist[t];
+      if (wB === 0) continue;
+      const wF = total - wB;
+      if (wF === 0) break;
+      sumB += t * hist[t];
+      const mB = sumB / wB;
+      const mF = (sumAll - sumB) / wF;
+      const varBetween = wB * wF * (mB - mF) * (mB - mF);
+      if (varBetween > varMax) {
+        varMax = varBetween;
+        thresh = t;
+      }
+    }
+    return (thresh / 255) * maxVal;
+  }
+
+  function morphDilate(mask, w, h, r) {
+    const tmp = new Uint8Array(w * h);
+    const out = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) {
+      const row = y * w;
+      for (let x = 0; x < w; x++) {
+        let on = 0;
+        for (let k = -r; k <= r; k++) {
+          if (mask[row + clamp(x + k, 0, w - 1)]) { on = 1; break; }
+        }
+        tmp[row + x] = on;
+      }
+    }
+    for (let x = 0; x < w; x++) {
+      for (let y = 0; y < h; y++) {
+        let on = 0;
+        for (let k = -r; k <= r; k++) {
+          if (tmp[clamp(y + k, 0, h - 1) * w + x]) { on = 1; break; }
+        }
+        out[y * w + x] = on;
+      }
+    }
+    return out;
+  }
+
+  function morphErode(mask, w, h, r) {
+    const tmp = new Uint8Array(w * h);
+    const out = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) {
+      const row = y * w;
+      for (let x = 0; x < w; x++) {
+        let on = 1;
+        for (let k = -r; k <= r; k++) {
+          if (!mask[row + clamp(x + k, 0, w - 1)]) { on = 0; break; }
+        }
+        tmp[row + x] = on;
+      }
+    }
+    for (let x = 0; x < w; x++) {
+      for (let y = 0; y < h; y++) {
+        let on = 1;
+        for (let k = -r; k <= r; k++) {
+          if (!tmp[clamp(y + k, 0, h - 1) * w + x]) { on = 0; break; }
+        }
+        out[y * w + x] = on;
+      }
+    }
+    return out;
+  }
+
+  // Fill interior holes by flood-filling background (0) from image outer edges
+  function fillHolesFromBorder(mask, w, h) {
+    const ext = new Uint8Array(w * h);
+    const queue = new Int32Array(w * h);
+    let head = 0, tail = 0;
+    const tryPush = (idx) => {
+      if (mask[idx] === 0 && ext[idx] === 0) {
+        ext[idx] = 1;
+        queue[tail++] = idx;
+      }
+    };
+    for (let x = 0; x < w; x++) {
+      tryPush(x);
+      tryPush((h - 1) * w + x);
+    }
+    for (let y = 1; y < h - 1; y++) {
+      tryPush(y * w);
+      tryPush(y * w + (w - 1));
+    }
+    while (head < tail) {
+      const idx = queue[head++];
+      const x = idx % w;
+      const y = (idx - x) / w;
+      if (x > 0) tryPush(idx - 1);
+      if (x < w - 1) tryPush(idx + 1);
+      if (y > 0) tryPush(idx - w);
+      if (y < h - 1) tryPush(idx + w);
+    }
+    const filled = new Uint8Array(w * h);
+    for (let i = 0; i < w * h; i++) {
+      filled[i] = ext[i] ? 0 : 1;
+    }
+    return filled;
+  }
+
+  // Fit line a*x + b*y + c = 0 (with a^2 + b^2 = 1) using 2-pass trimmed TLS
+  function fitRobustLine(pts) {
+    if (pts.length < 4) return null;
+    const tls = (arr) => {
+      let mx = 0, my = 0;
+      for (const p of arr) { mx += p.x; my += p.y; }
+      mx /= arr.length; my /= arr.length;
+      let sxx = 0, syy = 0, sxy = 0;
+      for (const p of arr) {
+        const dx = p.x - mx, dy = p.y - my;
+        sxx += dx * dx; syy += dy * dy; sxy += dx * dy;
+      }
+      // normal vector corresponds to smallest eigenvalue of [[sxx, sxy], [sxy, syy]]
+      const theta = 0.5 * Math.atan2(2 * sxy, sxx - syy);
+      const a = -Math.sin(theta);
+      const b = Math.cos(theta);
+      const c = -(a * mx + b * my);
+      return { a, b, c };
+    };
+    let line = tls(pts);
+    // Reject outliers further than 2.5px
+    const inliers = pts.filter(p => Math.abs(line.a * p.x + line.b * p.y + line.c) <= 2.5);
+    if (inliers.length >= 4) {
+      line = tls(inliers);
+    }
+    return line;
+  }
+
+  function intersectLines(L1, L2) {
+    if (!L1 || !L2) return null;
+    const det = L1.a * L2.b - L2.a * L1.b;
+    if (Math.abs(det) < 1e-6) return null;
+    const x = (L1.b * L2.c - L2.b * L1.c) / det;
+    const y = (L2.a * L1.c - L1.a * L2.c) / det;
+    return { x, y };
+  }
+
+  function orderQuadCorners(pts) {
+    // Sort clockwise around centroid, then rotate so top-left (min x+y) is index 0
+    const cx = (pts[0].x + pts[1].x + pts[2].x + pts[3].x) / 4;
+    const cy = (pts[0].y + pts[1].y + pts[2].y + pts[3].y) / 4;
+    const sorted = [...pts].sort((p, q) => Math.atan2(p.y - cy, p.x - cx) - Math.atan2(q.y - cy, q.x - cx));
+    let tlIdx = 0, bestSum = Infinity;
+    for (let i = 0; i < 4; i++) {
+      const s = sorted[i].x + sorted[i].y;
+      if (s < bestSum) { bestSum = s; tlIdx = i; }
+    }
+    return [
+      sorted[tlIdx],
+      sorted[(tlIdx + 1) % 4],
+      sorted[(tlIdx + 2) % 4],
+      sorted[(tlIdx + 3) % 4]
+    ];
+  }
+
+  function quadArea(q) {
+    let a = 0;
+    for (let i = 0; i < 4; i++) {
+      const j = (i + 1) % 4;
+      a += q[i].x * q[j].y - q[j].x * q[i].y;
+    }
+    return Math.abs(a) * 0.5;
+  }
+
+  function isConvexQuad(q) {
+    let sign = 0;
+    for (let i = 0; i < 4; i++) {
+      const a = q[i], b = q[(i + 1) % 4], c = q[(i + 2) % 4];
+      const cross = (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x);
+      if (Math.abs(cross) < 1e-3) return false;
+      const s = cross > 0 ? 1 : -1;
+      if (sign === 0) sign = s;
+      else if (s !== sign) return false;
+    }
+    return true;
+  }
+
+  function extractQuadFromMask(mask, grad, bgDist, w, h) {
+    const totalArea = w * h;
+    const visited = new Uint8Array(totalArea);
+    const queue = new Int32Array(totalArea);
+    let bestCandidate = null;
+
+    for (let start = 0; start < totalArea; start++) {
+      if (mask[start] !== 1 || visited[start]) continue;
+      let head = 0, tail = 0;
+      queue[tail++] = start;
+      visited[start] = 1;
+
+      let sumX = 0, sumY = 0;
+      const compPixels = [];
+      while (head < tail) {
+        const idx = queue[head++];
+        const x = idx % w;
+        const y = (idx - x) / w;
+        sumX += x;
+        sumY += y;
+        compPixels.push(idx);
+
+        if (x > 0 && mask[idx - 1] === 1 && !visited[idx - 1]) { visited[idx - 1] = 1; queue[tail++] = idx - 1; }
+        if (x < w - 1 && mask[idx + 1] === 1 && !visited[idx + 1]) { visited[idx + 1] = 1; queue[tail++] = idx + 1; }
+        if (y > 0 && mask[idx - w] === 1 && !visited[idx - w]) { visited[idx - w] = 1; queue[tail++] = idx - w; }
+        if (y < h - 1 && mask[idx + w] === 1 && !visited[idx + w]) { visited[idx + w] = 1; queue[tail++] = idx + w; }
+      }
+
+      const area = compPixels.length;
+      if (area < totalArea * 0.14 || area > totalArea * 0.87) continue;
+
+      // PCA for principal orientation
+      const cx = sumX / area;
+      const cy = sumY / area;
+      let mu20 = 0, mu02 = 0, mu11 = 0;
+      const boundary = [];
+      for (let i = 0; i < area; i++) {
+        const idx = compPixels[i];
+        const x = idx % w;
+        const y = (idx - x) / w;
+        const dx = x - cx, dy = y - cy;
+        mu20 += dx * dx;
+        mu02 += dy * dy;
+        mu11 += dx * dy;
+        if (x === 0 || x === w - 1 || y === 0 || y === h - 1 ||
+            mask[idx - 1] === 0 || mask[idx + 1] === 0 || mask[idx - w] === 0 || mask[idx + w] === 0) {
+          boundary.push({ x, y });
+        }
+      }
+      if (boundary.length < 40) continue;
+
+      const theta = 0.5 * Math.atan2(2 * mu11, mu20 - mu02);
+      const cosT = Math.cos(theta), sinT = Math.sin(theta);
+
+      // Project boundary onto (u, v)
+      const uv = boundary.map(p => {
+        const dx = p.x - cx, dy = p.y - cy;
+        return {
+          x: dx * cosT + dy * sinT,
+          y: -dx * sinT + dy * cosT
+        };
+      });
+
+      const us = uv.map(p => p.x).sort((a, b) => a - b);
+      const vs = uv.map(p => p.y).sort((a, b) => a - b);
+      const minU = us[Math.floor(us.length * 0.01)];
+      const maxU = us[Math.floor(us.length * 0.99)];
+      const minV = vs[Math.floor(vs.length * 0.01)];
+      const maxV = vs[Math.floor(vs.length * 0.99)];
+      const spanU = maxU - minU;
+      const spanV = maxV - minV;
+      if (spanU < 20 || spanV < 20) continue;
+
+      const roughAR = Math.max(spanU, spanV) / Math.min(spanU, spanV);
+      if (roughAR < 1.18 || roughAR > 2.15) continue;
+
+      const topPts = [], botPts = [], leftPts = [], rightPts = [];
+      const uLo = minU + spanU * 0.12, uHi = maxU - spanU * 0.12;
+      const vLo = minV + spanV * 0.12, vHi = maxV - spanV * 0.12;
+      const bandU = Math.max(4, spanU * 0.09);
+      const bandV = Math.max(4, spanV * 0.09);
+
+      for (const p of uv) {
+        if (p.x >= uLo && p.x <= uHi) {
+          if (p.y <= minV + bandV) topPts.push(p);
+          else if (p.y >= maxV - bandV) botPts.push(p);
+        }
+        if (p.y >= vLo && p.y <= vHi) {
+          if (p.x <= minU + bandU) leftPts.push(p);
+          else if (p.x >= maxU - bandU) rightPts.push(p);
+        }
+      }
+
+      const lTop = fitRobustLine(topPts) || { a: 0, b: 1, c: -minV };
+      const lBot = fitRobustLine(botPts) || { a: 0, b: 1, c: -maxV };
+      const lLeft = fitRobustLine(leftPts) || { a: 1, b: 0, c: -minU };
+      const lRight = fitRobustLine(rightPts) || { a: 1, b: 0, c: -maxU };
+
+      const cUV = [
+        intersectLines(lTop, lLeft),
+        intersectLines(lTop, lRight),
+        intersectLines(lBot, lRight),
+        intersectLines(lBot, lLeft)
+      ];
+      if (cUV.some(p => !p || !Number.isFinite(p.x) || !Number.isFinite(p.y))) continue;
+
+      const rawQuad = cUV.map(p => ({
+        x: clamp(cx + p.x * cosT - p.y * sinT, 0, w - 1),
+        y: clamp(cy + p.x * sinT + p.y * cosT, 0, h - 1)
+      }));
+      const quad = orderQuadCorners(rawQuad);
+      if (!isConvexQuad(quad)) continue;
+
+      const qArea = quadArea(quad);
+      if (qArea < totalArea * 0.08 || qArea > totalArea * 0.88) continue;
+
+      const wAvg = (dist(quad[0], quad[1]) + dist(quad[3], quad[2])) * 0.5;
+      const hAvg = (dist(quad[0], quad[3]) + dist(quad[1], quad[2])) * 0.5;
+      const ar = Math.max(wAvg, hAvg) / Math.max(1, Math.min(wAvg, hAvg));
+      if (ar < 1.25 || ar > 2.0) continue;
+
+      // Rectangularity & edge gradient score
+      const rectangularity = Math.min(1.05, area / qArea);
+      if (rectangularity < 0.78) continue;
+
+      let edgeGradSum = 0, edgeCnt = 0;
+      for (let s = 0; s < 4; s++) {
+        const p1 = quad[s], p2 = quad[(s + 1) % 4];
+        const steps = 20;
+        for (let k = 2; k < steps - 1; k++) {
+          const t = k / steps;
+          const px = clamp(Math.round(p1.x + (p2.x - p1.x) * t), 1, w - 2);
+          const py = clamp(Math.round(p1.y + (p2.y - p1.y) * t), 1, h - 2);
+          // max grad in 3x3 neighborhood
+          let mg = 0;
+          for (let oy = -1; oy <= 1; oy++) {
+            for (let ox = -1; ox <= 1; ox++) {
+              const g = grad[(py + oy) * w + (px + ox)];
+              if (g > mg) mg = g;
+            }
+          }
+          edgeGradSum += mg;
+          edgeCnt++;
+        }
+      }
+      const avgEdgeGrad = edgeGradSum / Math.max(1, edgeCnt);
+      const arScore = Math.max(0, 1 - Math.abs(ar - 1.585) / 0.5);
+      const rectScore = Math.max(0, 1 - Math.abs(1 - rectangularity) * 3);
+      const score = arScore * 35 + rectScore * 35 + Math.min(30, avgEdgeGrad * 0.45);
+
+      if (!bestCandidate || score > bestCandidate.score) {
+        bestCandidate = { quad, score, areaRatio: qArea / totalArea, ar };
+      }
+    }
+    return bestCandidate;
+  }
+
+  function detectCardCorners(srcCanvas) {
+    const W = srcCanvas.width, H = srcCanvas.height;
+    const maxWork = 400;
+    const scale = Math.min(1, maxWork / Math.max(W, H));
+    const sw = Math.max(40, Math.round(W * scale));
+    const sh = Math.max(40, Math.round(H * scale));
+
+    const work = document.createElement('canvas');
+    work.width = sw;
+    work.height = sh;
+    const wctx = work.getContext('2d', { willReadFrequently: true });
+    wctx.drawImage(srcCanvas, 0, 0, sw, sh);
+    const imgData = wctx.getImageData(0, 0, sw, sh).data;
+
+    const n = sw * sh;
+    const rArr = new Float32Array(n);
+    const gArr = new Float32Array(n);
+    const bArr = new Float32Array(n);
+    const luma = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const p = i * 4;
+      rArr[i] = imgData[p];
+      gArr[i] = imgData[p + 1];
+      bArr[i] = imgData[p + 2];
+      luma[i] = 0.299 * rArr[i] + 0.587 * gArr[i] + 0.114 * bArr[i];
+    }
+
+    // 2 passes of 5x5 box blur removes textured backgrounds (dashboards/fabric)
+    const sR = boxBlurFloat(boxBlurFloat(rArr, sw, sh, 2), sw, sh, 2);
+    const sG = boxBlurFloat(boxBlurFloat(gArr, sw, sh, 2), sw, sh, 2);
+    const sB = boxBlurFloat(boxBlurFloat(bArr, sw, sh, 2), sw, sh, 2);
+    const sL = boxBlurFloat(boxBlurFloat(luma, sw, sh, 2), sw, sh, 2);
+
+    // Sobel-like gradient on smoothed luma
+    const grad = new Float32Array(n);
+    for (let y = 1; y < sh - 1; y++) {
+      for (let x = 1; x < sw - 1; x++) {
+        const idx = y * sw + x;
+        const gx = sL[idx + 1] - sL[idx - 1];
+        const gy = sL[idx + sw] - sL[idx - sw];
+        grad[idx] = Math.hypot(gx, gy);
+      }
+    }
+
+    // Sample 2%..6% inset border strips on each of the 4 sides separately
+    const sideSamples = [[], [], [], []]; // top, bottom, left, right
+    const allBorderR = [], allBorderG = [], allBorderB = [];
+    const xInLo = Math.max(2, Math.round(sw * 0.02)), xInHi = Math.max(xInLo + 2, Math.round(sw * 0.06));
+    const yInLo = Math.max(2, Math.round(sh * 0.02)), yInHi = Math.max(yInLo + 2, Math.round(sh * 0.06));
+
+    for (let y = 0; y < sh; y += 2) {
+      for (let x = 0; x < sw; x += 2) {
+        const idx = y * sw + x;
+        const inTop = y >= yInLo && y < yInHi;
+        const inBot = y <= sh - 1 - yInLo && y > sh - 1 - yInHi;
+        const inLeft = x >= xInLo && x < xInHi;
+        const inRight = x <= sw - 1 - xInLo && x > sw - 1 - xInHi;
+        if (inTop || inBot || inLeft || inRight) {
+          allBorderR.push(sR[idx]); allBorderG.push(sG[idx]); allBorderB.push(sB[idx]);
+          if (inTop) sideSamples[0].push(idx);
+          if (inBot) sideSamples[1].push(idx);
+          if (inLeft) sideSamples[2].push(idx);
+          if (inRight) sideSamples[3].push(idx);
+        }
+      }
+    }
+
+    const medianOf = (arr) => {
+      if (!arr.length) return 128;
+      const s = [...arr].sort((a, b) => a - b);
+      return s[Math.floor(s.length / 2)];
+    };
+    const bgR = medianOf(allBorderR), bgG = medianOf(allBorderG), bgB = medianOf(allBorderB);
+
+    // Check how many of the 4 edges actually share a uniform background color
+    const sideColors = sideSamples.map(idxs => ({
+      r: medianOf(idxs.map(i => sR[i])),
+      g: medianOf(idxs.map(i => sG[i])),
+      b: medianOf(idxs.map(i => sB[i])),
+      luma: medianOf(idxs.map(i => sL[i]))
+    }));
+    let matchingSides = 0;
+    for (const sc of sideColors) {
+      const d = (Math.abs(sc.r - bgR) + Math.abs(sc.g - bgG) + Math.abs(sc.b - bgB)) / 3;
+      if (d < 22) matchingSides++;
+    }
+
+    const fullCorners = [
+      { x: 0, y: 0 },
+      { x: W, y: 0 },
+      { x: W, y: H },
+      { x: 0, y: H }
+    ];
+    const imgAR = Math.max(W, H) / Math.min(W, H);
+
+    // If image already has card aspect ratio (1.38..1.82) AND borders do not share a uniform table background,
+    // it is already cropped (e.g. IMG_3347.JPG, IMG_3348.JPG, IMG_4110.jpg).
+    if (imgAR >= 1.38 && imgAR <= 1.82 && matchingSides < 3) {
+      return {
+        corners: fullCorners,
+        alreadyCropped: true
+      };
+    }
+
+    const bgDist = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      bgDist[i] = (Math.abs(sR[i] - bgR) + Math.abs(sG[i] - bgG) + Math.abs(sB[i] - bgB)) / 3;
+    }
+
+    const otsu = otsuThreshold(bgDist, 255);
+    const thresholds = [
+      clamp(otsu, 22, 140),
+      clamp(otsu * 0.65, 18, 100)
+    ];
+
+    let best = null;
+    for (const th of thresholds) {
+      let mask = new Uint8Array(n);
+      for (let i = 0; i < n; i++) mask[i] = bgDist[i] > th ? 1 : 0;
+      mask = morphDilate(mask, sw, sh, 2);
+      mask = morphErode(mask, sw, sh, 2);
+      mask = fillHolesFromBorder(mask, sw, sh);
+      const cand = extractQuadFromMask(mask, grad, bgDist, sw, sh);
+      if (cand && (!best || cand.score > best.score)) best = cand;
+    }
+
+    // Fallback cue: closed edge contour (useful when card & table have similar color)
+    {
+      const gThresh = clamp(otsuThreshold(grad, 120) * 0.75, 7, 40);
+      let edgeMask = new Uint8Array(n);
+      for (let i = 0; i < n; i++) {
+        edgeMask[i] = (grad[i] > gThresh || bgDist[i] > 28) ? 1 : 0;
+      }
+      edgeMask = morphDilate(edgeMask, sw, sh, 2);
+      edgeMask = fillHolesFromBorder(edgeMask, sw, sh);
+      edgeMask = morphErode(edgeMask, sw, sh, 2);
+      const cand = extractQuadFromMask(edgeMask, grad, bgDist, sw, sh);
+      if (cand && (!best || cand.score > best.score)) best = cand;
+    }
+
+    // If image already looks card-proportioned and no strong interior card (<74% area) was found, keep full image
+    if (!best || (best.areaRatio > 0.74 && imgAR >= 1.38 && imgAR <= 1.82)) {
+      return {
+        corners: fullCorners,
+        alreadyCropped: true
+      };
+    }
+
+    return {
+      corners: best.quad.map(p => ({
+        x: clamp(Math.round(p.x / scale), 0, W),
+        y: clamp(Math.round(p.y / scale), 0, H)
+      })),
+      alreadyCropped: false
+    };
+  }
+
+  // ==================== PERSPECTIVE WARP (HOMOGRAPHY) ====================
+  function solveLinearSystem(A, b) {
+    const n = b.length;
+    const M = A.map((row, i) => [...row, b[i]]);
+    for (let col = 0; col < n; col++) {
+      let maxRow = col;
+      for (let r = col + 1; r < n; r++) {
+        if (Math.abs(M[r][col]) > Math.abs(M[maxRow][col])) maxRow = r;
+      }
+      const tmp = M[col]; M[col] = M[maxRow]; M[maxRow] = tmp;
+      const pivot = M[col][col];
+      if (Math.abs(pivot) < 1e-10) return null;
+      for (let j = col; j <= n; j++) M[col][j] /= pivot;
+      for (let r = 0; r < n; r++) {
+        if (r === col) continue;
+        const factor = M[r][col];
+        for (let j = col; j <= n; j++) M[r][j] -= factor * M[col][j];
+      }
+    }
+    return M.map(row => row[n]);
+  }
+
+  // Maps destination rect (0,0)-(dstW,dstH) -> source quad [TL, TR, BR, BL]
+  function computeHomography(dstPts, srcPts) {
+    const A = [];
+    const b = [];
+    for (let i = 0; i < 4; i++) {
+      const x = dstPts[i].x, y = dstPts[i].y;
+      const u = srcPts[i].x, v = srcPts[i].y;
+      A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]);
+      b.push(u);
+      A.push([0, 0, 0, x, y, 1, -v * x, -v * y]);
+      b.push(v);
+    }
+    const h = solveLinearSystem(A, b);
+    if (!h) return null;
+    return [h[0], h[1], h[2], h[3], h[4], h[5], h[6], h[7], 1];
+  }
+
+  function warpPerspectiveCard(srcCanvas, corners, alreadyCropped) {
+    const wTop = dist(corners[0], corners[1]);
+    const wBot = dist(corners[3], corners[2]);
+    const hLeft = dist(corners[0], corners[3]);
+    const hRight = dist(corners[1], corners[2]);
+    const avgW = (wTop + wBot) * 0.5;
+    const avgH = (hLeft + hRight) * 0.5;
+
+    // Fast direct copy when already full-frame
+    if (alreadyCropped &&
+        corners[0].x <= 1 && corners[0].y <= 1 &&
+        Math.abs(corners[1].x - srcCanvas.width) <= 1 &&
+        Math.abs(corners[2].y - srcCanvas.height) <= 1) {
+      const maxOut = 2400;
+      const s = Math.min(1, maxOut / Math.max(srcCanvas.width, srcCanvas.height));
+      const outW = Math.max(100, Math.round(srcCanvas.width * s));
+      const outH = Math.max(100, Math.round(srcCanvas.height * s));
+      const out = document.createElement('canvas');
+      out.width = outW;
+      out.height = outH;
+      const octx0 = out.getContext('2d');
+      octx0.imageSmoothingEnabled = true;
+      octx0.imageSmoothingQuality = 'high';
+      octx0.drawImage(srcCanvas, 0, 0, outW, outH);
+      return out;
+    }
+
+    // Standard ID-1 card ratio 85.6 / 54 ≈ 1.5852 (high-res 1800x1136 for crisp archiving & printing)
+    const longSide = 1800;
+    const shortSide = 1136;
+    const outW = avgW >= avgH ? longSide : shortSide;
+    const outH = avgW >= avgH ? shortSide : longSide;
+
+    const dstPts = [
+      { x: 0, y: 0 },
+      { x: outW - 1, y: 0 },
+      { x: outW - 1, y: outH - 1 },
+      { x: 0, y: outH - 1 }
+    ];
+    const H = computeHomography(dstPts, corners);
+    const out = document.createElement('canvas');
+    out.width = outW;
+    out.height = outH;
+    const octx = out.getContext('2d');
+
+    if (!H) {
+      octx.drawImage(srcCanvas, 0, 0, outW, outH);
+      return out;
+    }
+
+    const sw = srcCanvas.width, sh = srcCanvas.height;
+    const sdata = srcCanvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, sw, sh).data;
+    const oImg = octx.createImageData(outW, outH);
+    const od = oImg.data;
+
+    const [h0, h1, h2, h3, h4, h5, h6, h7, h8] = H;
+    for (let y = 0; y < outH; y++) {
+      for (let x = 0; x < outW; x++) {
+        const denom = h6 * x + h7 * y + h8;
+        const sx = (h0 * x + h1 * y + h2) / denom;
+        const sy = (h3 * x + h4 * y + h5) / denom;
+        const x0 = clamp(Math.floor(sx), 0, sw - 2);
+        const y0 = clamp(Math.floor(sy), 0, sh - 2);
+        const fx = clamp(sx - x0, 0, 1);
+        const fy = clamp(sy - y0, 0, 1);
+
+        const i00 = (y0 * sw + x0) * 4;
+        const i10 = i00 + 4;
+        const i01 = i00 + sw * 4;
+        const i11 = i01 + 4;
+
+        const w00 = (1 - fx) * (1 - fy);
+        const w10 = fx * (1 - fy);
+        const w01 = (1 - fx) * fy;
+        const w11 = fx * fy;
+
+        const di = (y * outW + x) * 4;
+        od[di]     = sdata[i00] * w00 + sdata[i10] * w10 + sdata[i01] * w01 + sdata[i11] * w11;
+        od[di + 1] = sdata[i00 + 1] * w00 + sdata[i10 + 1] * w10 + sdata[i01 + 1] * w01 + sdata[i11 + 1] * w11;
+        od[di + 2] = sdata[i00 + 2] * w00 + sdata[i10 + 2] * w10 + sdata[i01 + 2] * w01 + sdata[i11 + 2] * w11;
+        od[di + 3] = 255;
+      }
+    }
+    octx.putImageData(oImg, 0, 0);
+    return out;
+  }
+
+  // ==================== AUTO-ORIENTATION (0 / 90 / 180 / 270) ====================
+  function rotateCanvas(canvas, deg) {
+    const d = ((deg % 360) + 360) % 360;
+    if (d === 0) return canvas;
+    const w = canvas.width, h = canvas.height;
+    const out = document.createElement('canvas');
+    if (d === 90 || d === 270) {
+      out.width = h;
+      out.height = w;
+    } else {
+      out.width = w;
+      out.height = h;
+    }
+    const ctx = out.getContext('2d');
+    ctx.translate(out.width / 2, out.height / 2);
+    ctx.rotate((d * Math.PI) / 180);
+    ctx.drawImage(canvas, -w / 2, -h / 2);
+    return out;
+  }
+
+  // Scores how strongly a landscape canvas looks upright (right-side up) for VN CCCD
+  function scoreUprightCCCD(canvas) {
+    const W = 200, H = 126;
+    const c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(canvas, 0, 0, W, H);
+    const d = ctx.getImageData(0, 0, W, H).data;
+
+    const scanBox = (x0f, y0f, x1f, y1f, fn) => {
+      const x0 = Math.floor(x0f * W), x1 = Math.ceil(x1f * W);
+      const y0 = Math.floor(y0f * H), y1 = Math.ceil(y1f * H);
+      let hit = 0, total = 0;
+      for (let y = y0; y < y1; y++) {
+        for (let x = x0; x < x1; x++) {
+          const i = (y * W + x) * 4;
+          hit += fn(d[i], d[i + 1], d[i + 2], x, y);
+          total++;
+        }
+      }
+      return total ? hit / total : 0;
+    };
+
+    const isRedOrEmblem = (r, g, b) => (r > 115 && r - g > 20 && r - b > 35) ? 1 : 0;
+    const isGoldChip = (r, g, b) => (r > 115 && g > 95 && r - b > 28 && g - b > 18 && r >= g - 10) ? 1 : 0;
+
+    // 1. Front: Red/gold Quoc huy strictly in corner (top-left vs bottom-right)
+    const emblemTL = scanBox(0.03, 0.04, 0.26, 0.39, isRedOrEmblem);
+    const emblemBR = scanBox(0.74, 0.61, 0.97, 0.96, isRedOrEmblem);
+
+    // 2. Front: Red "CAN CUOC" title in top-center vs bottom-center
+    const titleTop = scanBox(0.26, 0.16, 0.80, 0.42, isRedOrEmblem);
+    const titleBot = scanBox(0.20, 0.58, 0.74, 0.84, isRedOrEmblem);
+
+    // 3. Back: Pale low-saturation MRZ band with 3 wide dark OCR-B rows (bottom vs top)
+    const mrzBandScore = (y0f, y1f) => {
+      const y0 = Math.floor(y0f * H), y1 = Math.ceil(y1f * H);
+      const x0 = Math.floor(0.07 * W), x1 = Math.floor(0.93 * W);
+      let activeRows = 0, satSum = 0, pxCnt = 0;
+      for (let y = y0; y < y1; y++) {
+        let darkLeft = 0, darkMid = 0, darkRight = 0;
+        for (let x = x0; x < x1; x++) {
+          const i = (y * W + x) * 4;
+          const r = d[i], g = d[i + 1], b = d[i + 2];
+          const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+          const sat = Math.max(r, g, b) - Math.min(r, g, b);
+          satSum += sat;
+          pxCnt++;
+          if (luma < 115 && sat < 45) {
+            const rel = (x - x0) / (x1 - x0);
+            if (rel < 0.33) darkLeft++;
+            else if (rel < 0.66) darkMid++;
+            else darkRight++;
+          }
+        }
+        if (darkLeft >= 3 && darkMid >= 3 && darkRight >= 3) activeRows++;
+      }
+      const avgSat = satSum / Math.max(1, pxCnt);
+      // Real MRZ sits on a pale/desaturated strip (avgSat < 34); colorful front header is discounted
+      const satWeight = avgSat < 34 ? 1.0 : 0.25;
+      return (activeRows / Math.max(1, y1 - y0)) * satWeight;
+    };
+    const mrzBot = mrzBandScore(0.64, 0.93);
+    const mrzTop = mrzBandScore(0.07, 0.36);
+
+    // 4. Back: Gold chip on left-middle vs right-middle
+    const chipLeft = scanBox(0.10, 0.32, 0.33, 0.68, isGoldChip);
+    const chipRight = scanBox(0.67, 0.32, 0.90, 0.68, isGoldChip);
+
+    // 5. Back: High-contrast QR / Fingerprints in top-right vs bottom-left
+    const contrastDensity = (x0f, y0f, x1f, y1f) => {
+      const x0 = Math.floor(x0f * W) + 1, x1 = Math.ceil(x1f * W) - 1;
+      const y0 = Math.floor(y0f * H) + 1, y1 = Math.ceil(y1f * H) - 1;
+      let edges = 0, total = 0;
+      for (let y = y0; y < y1; y++) {
+        for (let x = x0; x < x1; x++) {
+          const i = (y * W + x) * 4;
+          const ir = i + 4, ib = i + W * 4;
+          const l0 = 0.3 * d[i] + 0.6 * d[i + 1] + 0.1 * d[i + 2];
+          const lr = 0.3 * d[ir] + 0.6 * d[ir + 1] + 0.1 * d[ir + 2];
+          const lb = 0.3 * d[ib] + 0.6 * d[ib + 1] + 0.1 * d[ib + 2];
+          if (Math.abs(l0 - lr) + Math.abs(l0 - lb) > 70) edges++;
+          total++;
+        }
+      }
+      return total ? edges / total : 0;
+    };
+    const qrTR = contrastDensity(0.56, 0.05, 0.94, 0.48);
+    const qrBL = contrastDensity(0.06, 0.52, 0.44, 0.95);
+
+    // If a corner Quoc huy emblem is present, classify strictly by Front cues (never let back-side heuristics flip a front card)
+    const hasFrontEmblem = Math.max(emblemTL, emblemBR) > 0.012;
+    const frontScore = ((emblemTL - emblemBR) / Math.max(0.005, emblemTL + emblemBR)) * 75 +
+                       ((titleTop - titleBot) / Math.max(0.003, titleTop + titleBot)) * 40;
+    const backScore = (mrzBot - mrzTop) * 80 +
+                      ((chipLeft - chipRight) / Math.max(0.01, chipLeft + chipRight)) * 30 +
+                      (qrTR - qrBL) * 65;
+
+    return hasFrontEmblem ? frontScore : (frontScore * 0.4 + backScore);
+  }
+
+  function detectBestRotation(warpedCanvas) {
+    const isPortrait = warpedCanvas.height > warpedCanvas.width;
+    const candidates = isPortrait ? [90, 270] : [0, 180];
+    const s0 = scoreUprightCCCD(rotateCanvas(warpedCanvas, candidates[0]));
+    const s1 = scoreUprightCCCD(rotateCanvas(warpedCanvas, candidates[1]));
+
+    // Slight preference for 0 deg when already landscape and nearly tied
+    if (!isPortrait) {
+      return (s0 + 1.5 >= s1) ? 0 : 180;
+    }
+    return (s0 >= s1) ? 90 : 270;
+  }
+
+  // ==================== FILTERING FOR PRINT ====================
+  function applyPrintFilter(canvas, mode) {
+    if (mode === 'original') return canvas;
+    const w = canvas.width, h = canvas.height;
+    const out = document.createElement('canvas');
+    out.width = w;
+    out.height = h;
+    const ctx = out.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(canvas, 0, 0);
+    const img = ctx.getImageData(0, 0, w, h);
+    const d = img.data;
+
+    if (mode === 'enhance') {
+      // Mild brightness + contrast stretch for crisp paper printing
+      for (let i = 0; i < d.length; i += 4) {
+        d[i]     = clamp((d[i] - 128) * 1.12 + 136, 0, 255);
+        d[i + 1] = clamp((d[i + 1] - 128) * 1.12 + 136, 0, 255);
+        d[i + 2] = clamp((d[i + 2] - 128) * 1.12 + 136, 0, 255);
+      }
+    } else if (mode === 'bright') {
+      for (let i = 0; i < d.length; i += 4) {
+        d[i]     = clamp((d[i] - 128) * 1.08 + 152, 0, 255);
+        d[i + 1] = clamp((d[i + 1] - 128) * 1.08 + 152, 0, 255);
+        d[i + 2] = clamp((d[i + 2] - 128) * 1.08 + 152, 0, 255);
+      }
+    } else if (mode === 'bw') {
+      for (let i = 0; i < d.length; i += 4) {
+        let g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        g = clamp((g - 128) * 1.25 + 142, 0, 255);
+        d[i] = d[i + 1] = d[i + 2] = g;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    return out;
+  }
+
+  function rebuildCardOutput(card) {
+    const warped = warpPerspectiveCard(card.srcCanvas, card.corners, card.alreadyCropped);
+    const rotated = rotateCanvas(warped, card.rotationDeg);
+    const filtered = applyPrintFilter(rotated, filterSelect.value);
+    card.outputCanvas = filtered;
+    card.outputUrl = filtered.toDataURL('image/jpeg', 0.96);
+  }
+
+  // ==================== FILE INGESTION ====================
+  let ingestQueue = Promise.resolve();
+  function handleFiles(fileList) {
+    const files = Array.from(fileList).filter(f => f.type.startsWith('image/') || /\.(jpe?g|png|webp|bmp)$/i.test(f.name));
+    if (!files.length) return;
+    ingestQueue = ingestQueue.then(() => processFileBatch(files)).catch(err => console.error('ingestQueue err:', err));
+  }
+
+  async function processFileBatch(files) {
+    processingBar.classList.add('show');
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      processingText.textContent = `Đang tự động cắt & xoay (${i + 1}/${files.length}): ${f.name}`;
+      await new Promise(r => setTimeout(r, 15)); // keep UI responsive
+
+      try {
+        const srcCanvas = await loadFileToCanvas(f);
+        const det = detectCardCorners(srcCanvas);
+        const warped = warpPerspectiveCard(srcCanvas, det.corners, det.alreadyCropped);
+        const rot = detectBestRotation(warped);
+
+        const card = {
+          id: nextId++,
+          name: f.name || `anh_${nextId}.jpg`,
+          serverName: f._serverName || null,
+          srcCanvas,
+          corners: det.corners,
+          alreadyCropped: det.alreadyCropped,
+          rotationDeg: rot,
+          cropModeLabel: det.alreadyCropped ? 'Đã cắt sẵn' : 'Tự động cắt',
+          rotateLabel: rot === 0 ? '' : `Tự xoay ${rot}°`,
+          outputCanvas: null,
+          outputUrl: ''
+        };
+        rebuildCardOutput(card);
+        if (window.CCCD_QR_DB) {
+          try { await window.CCCD_QR_DB.tryDecodeCard(card, f._preQr || ''); } catch (e) { console.warn('QR/MRZ decode err:', e); }
+        }
+        const dupIdx = card.serverName
+          ? cards.findIndex(c => c.serverName && c.serverName.toLowerCase() === card.serverName.toLowerCase())
+          : -1;
+        if (dupIdx >= 0) {
+          cards[dupIdx] = card;
+        } else {
+          cards.push(card);
+        }
+      } catch (err) {
+        console.error('Lỗi đọc ảnh:', f.name, err);
+      }
+    }
+    processingBar.classList.remove('show');
+    renderAll();
+  }
+
+  // ==================== RENDER UI ====================
+  function renderAll() {
+    const perPage = parseInt(perPageSelect.value, 10) || 6;
+    const { w, h } = getCardDimensionsCm();
+    const totalPages = cards.length ? Math.ceil(cards.length / perPage) : 0;
+
+    statsCount.textContent = `${cards.length} ảnh · ${totalPages} trang A4`;
+    btnDocx.disabled = cards.length === 0;
+    btnPrint.disabled = cards.length === 0;
+    btnClear.disabled = cards.length === 0;
+
+    // 1. Sidebar list
+    cardList.innerHTML = '';
+    cards.forEach((card, idx) => {
+      const item = document.createElement('div');
+      item.className = 'card-item';
+      item.innerHTML = `
+        <div class="card-item-top">
+          <img class="card-thumb" src="${card.outputUrl}" title="Bấm để chỉnh 4 góc cắt" />
+          <div class="card-meta">
+            <div class="card-name" title="${escapeHtml(card.name)}">${idx + 1}. ${escapeHtml(card.name)}</div>
+            <div class="card-badges">
+              <span class="badge ${card.alreadyCropped ? 'already' : 'auto-crop'}">${card.cropModeLabel}</span>
+              ${card.rotateLabel ? `<span class="badge rotated">${card.rotateLabel}</span>` : ''}
+              ${card.qrData ? `<span class="badge ${(card.qrData.source === 'mrz' || card.qrData.source === 'win_ocr') ? 'rotated' : 'qr-ok'}" title="${escapeHtml(card.qrData.hoVaTen)}">${card.qrData.source === 'phone_qr' ? '⚡ QR (ĐT)' : (card.qrData.source === 'mrz' ? 'MRZ ✓' : (card.qrData.source === 'win_ocr' ? 'OCR ✓' : 'QR ✓'))}</span>` : ''}
+              ${card.savedToIdImg ? `<span class="badge already" title="Đã lưu tại D:\\GPLX\\ID_Img">💾 ID_Img</span>` : ''}
+            </div>
+          </div>
+        </div>
+        <div class="card-actions">
+          <button class="btn btn-sm" data-act="qr" title="Đọc QR / MRZ & điền vào form DB">📝 DB</button>
+          <button class="btn btn-sm" data-act="crop">✂️ Cắt lại</button>
+          <button class="btn btn-sm" data-act="rotL" title="Xoay trái 90°">⟲ 90°</button>
+          <button class="btn btn-sm" data-act="rotR" title="Xoay phải 90°">⟳ 90°</button>
+          <button class="btn btn-sm" data-act="rot180" title="Lật ngược 180°">⇅ 180°</button>
+          <button class="btn btn-sm" data-act="up" ${idx === 0 ? 'disabled' : ''} title="Đưa lên">↑</button>
+          <button class="btn btn-sm" data-act="down" ${idx === cards.length - 1 ? 'disabled' : ''} title="Đưa xuống">↓</button>
+          <button class="btn btn-sm btn-danger" data-act="del" title="Xoá ảnh">✕</button>
+        </div>
+      `;
+
+      item.querySelector('.card-thumb').addEventListener('click', () => openCropModal(card.id));
+      item.querySelector('[data-act="qr"]').addEventListener('click', async () => {
+        if (window.CCCD_QR_DB) {
+          await window.CCCD_QR_DB.fillFromCard(card);
+          renderAll();
+        }
+      });
+      item.querySelector('[data-act="crop"]').addEventListener('click', () => openCropModal(card.id));
+      item.querySelector('[data-act="rotL"]').addEventListener('click', () => rotateCardBy(card.id, -90));
+      item.querySelector('[data-act="rotR"]').addEventListener('click', () => rotateCardBy(card.id, 90));
+      item.querySelector('[data-act="rot180"]').addEventListener('click', () => rotateCardBy(card.id, 180));
+      item.querySelector('[data-act="up"]').addEventListener('click', () => moveCard(idx, -1));
+      item.querySelector('[data-act="down"]').addEventListener('click', () => moveCard(idx, 1));
+      item.querySelector('[data-act="del"]').addEventListener('click', () => removeCard(idx));
+      cardList.appendChild(item);
+    });
+
+    // 2. A4 Preview sheets
+    previewArea.innerHTML = '';
+    if (cards.length === 0) {
+      previewArea.appendChild(emptyState);
+      emptyState.style.display = 'block';
+      return;
+    }
+
+    const tip = document.createElement('div');
+    tip.className = 'print-tip';
+    tip.innerHTML = '💡 <b>Mẹo in đẹp:</b> Khi bấm <b>In / Lưu PDF</b>, chọn khổ giấy <b>A4</b>, Tỉ lệ <b>100% (Mặc định)</b>, Lề <b>Không có (None)</b> và bỏ chọn <b>Headers and footers</b>. Hoặc bấm <b>Tải Word (.docx)</b> để mở chỉnh thêm trong Microsoft Word.';
+    previewArea.appendChild(tip);
+
+    // Adjust vertical gap cleanly based on rows per page
+    const rowsPerPage = perPage / 2;
+    const availHcm = 27.7; // 29.7 - 2cm top/bot
+    const gapMm = rowsPerPage >= 4 ? Math.max(3, Math.floor(((availHcm - rowsPerPage * h) * 10) / (rowsPerPage - 1))) : 8;
+    document.documentElement.style.setProperty('--card-w', `${w}cm`);
+    document.documentElement.style.setProperty('--card-h', `${h}cm`);
+    document.documentElement.style.setProperty('--card-gap', `${Math.min(12, gapMm)}mm`);
+
+    for (let p = 0; p < totalPages; p++) {
+      const wrap = document.createElement('div');
+      wrap.className = 'a4-wrapper';
+
+      const lbl = document.createElement('div');
+      lbl.className = 'page-label';
+      lbl.textContent = `Trang ${p + 1} / ${totalPages}`;
+      wrap.appendChild(lbl);
+
+      const sheet = document.createElement('div');
+      sheet.className = 'a4-sheet';
+
+      const slice = cards.slice(p * perPage, (p + 1) * perPage);
+      slice.forEach((card) => {
+        const slot = document.createElement('div');
+        slot.className = 'a4-card-slot' + (borderToggle.checked ? ' bordered' : '');
+        const img = document.createElement('img');
+        img.src = card.outputUrl;
+        img.alt = card.name;
+        slot.appendChild(img);
+        slot.addEventListener('click', () => openCropModal(card.id));
+        sheet.appendChild(slot);
+      });
+
+      wrap.appendChild(sheet);
+      previewArea.appendChild(wrap);
+    }
+  }
+
+  function escapeHtml(s) {
+    return s.replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
+  }
+
+  function rotateCardBy(id, delta) {
+    const card = cards.find(c => c.id === id);
+    if (!card) return;
+    card.rotationDeg = ((card.rotationDeg + delta) % 360 + 360) % 360;
+    card.rotateLabel = card.rotationDeg === 0 ? '' : `Xoay ${card.rotationDeg}°`;
+    rebuildCardOutput(card);
+    renderAll();
+    if (window.CCCD_QR_DB?.onCardAligned) {
+      window.CCCD_QR_DB.onCardAligned(card);
+    }
+  }
+
+  function moveCard(idx, dir) {
+    const target = idx + dir;
+    if (target < 0 || target >= cards.length) return;
+    const tmp = cards[idx];
+    cards[idx] = cards[target];
+    cards[target] = tmp;
+    renderAll();
+  }
+
+  function removeCard(idx) {
+    cards.splice(idx, 1);
+    renderAll();
+  }
+
+  // ==================== INTERACTIVE 4-CORNER CROP MODAL ====================
+  function openCropModal(id) {
+    const card = cards.find(c => c.id === id);
+    if (!card) return;
+    editingCardId = id;
+    modalCorners = card.corners.map(p => ({ x: p.x, y: p.y }));
+    cropModalTitle.textContent = `Cắt 4 góc: ${card.name}`;
+    cropModal.classList.add('open');
+    drawCropModal();
+  }
+
+  function closeCropModal() {
+    cropModal.classList.remove('open');
+    editingCardId = null;
+    draggingCornerIdx = -1;
+  }
+
+  function drawCropModal() {
+    const card = cards.find(c => c.id === editingCardId);
+    if (!card) return;
+    const src = card.srcCanvas;
+    const maxW = 860, maxH = 560;
+    modalScale = Math.min(1, maxW / src.width, maxH / src.height);
+    const dw = Math.round(src.width * modalScale);
+    const dh = Math.round(src.height * modalScale);
+
+    cropCanvas.width = dw;
+    cropCanvas.height = dh;
+    const ctx = cropCanvas.getContext('2d');
+    ctx.drawImage(src, 0, 0, dw, dh);
+
+    // Darken outside quad
+    ctx.save();
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+    ctx.beginPath();
+    ctx.rect(0, 0, dw, dh);
+    ctx.moveTo(modalCorners[0].x * modalScale, modalCorners[0].y * modalScale);
+    for (let i = 3; i >= 0; i--) {
+      ctx.lineTo(modalCorners[i].x * modalScale, modalCorners[i].y * modalScale);
+    }
+    ctx.closePath();
+    ctx.fill('evenodd');
+    ctx.restore();
+
+    // Quad outline
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    modalCorners.forEach((p, i) => {
+      const px = p.x * modalScale, py = p.y * modalScale;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    });
+    ctx.closePath();
+    ctx.stroke();
+
+    // Corner handles
+    const labels = ['TL', 'TR', 'BR', 'BL'];
+    modalCorners.forEach((p, i) => {
+      const px = p.x * modalScale, py = p.y * modalScale;
+      ctx.beginPath();
+      ctx.arc(px, py, 10, 0, Math.PI * 2);
+      ctx.fillStyle = i === draggingCornerIdx ? '#f59e0b' : '#2563eb';
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 9px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(labels[i], px, py);
+    });
+  }
+
+  function getPointerPosOnModal(e) {
+    const rect = cropCanvas.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * cropCanvas.width;
+    const y = ((e.clientY - rect.top) / rect.height) * cropCanvas.height;
+    return { x, y };
+  }
+
+  cropCanvas.addEventListener('pointerdown', (e) => {
+    if (!modalCorners) return;
+    const pos = getPointerPosOnModal(e);
+    let bestIdx = -1, bestD = 26;
+    modalCorners.forEach((p, i) => {
+      const d = Math.hypot(p.x * modalScale - pos.x, p.y * modalScale - pos.y);
+      if (d < bestD) { bestD = d; bestIdx = i; }
+    });
+    if (bestIdx !== -1) {
+      draggingCornerIdx = bestIdx;
+      cropCanvas.setPointerCapture(e.pointerId);
+      drawCropModal();
+    }
+  });
+
+  cropCanvas.addEventListener('pointermove', (e) => {
+    if (draggingCornerIdx === -1 || !modalCorners) return;
+    const card = cards.find(c => c.id === editingCardId);
+    if (!card) return;
+    const pos = getPointerPosOnModal(e);
+    modalCorners[draggingCornerIdx] = {
+      x: clamp(Math.round(pos.x / modalScale), 0, card.srcCanvas.width),
+      y: clamp(Math.round(pos.y / modalScale), 0, card.srcCanvas.height)
+    };
+    drawCropModal();
+  });
+
+  cropCanvas.addEventListener('pointerup', () => {
+    draggingCornerIdx = -1;
+    drawCropModal();
+  });
+
+  btnCropAuto.addEventListener('click', () => {
+    const card = cards.find(c => c.id === editingCardId);
+    if (!card) return;
+    const det = detectCardCorners(card.srcCanvas);
+    modalCorners = det.corners.map(p => ({ x: p.x, y: p.y }));
+    drawCropModal();
+  });
+
+  btnCropFull.addEventListener('click', () => {
+    const card = cards.find(c => c.id === editingCardId);
+    if (!card) return;
+    const w = card.srcCanvas.width, h = card.srcCanvas.height;
+    modalCorners = [{ x: 0, y: 0 }, { x: w, y: 0 }, { x: w, y: h }, { x: 0, y: h }];
+    drawCropModal();
+  });
+
+  btnCropApply.addEventListener('click', () => {
+    const card = cards.find(c => c.id === editingCardId);
+    if (!card) return;
+    card.corners = orderQuadCorners(modalCorners);
+    const w = card.srcCanvas.width, h = card.srcCanvas.height;
+    const isFull = card.corners[0].x <= 1 && card.corners[0].y <= 1 &&
+                   Math.abs(card.corners[2].x - w) <= 1 && Math.abs(card.corners[2].y - h) <= 1;
+    card.alreadyCropped = isFull;
+    card.cropModeLabel = isFull ? 'Toàn ảnh' : 'Cắt thủ công';
+    const warped = warpPerspectiveCard(card.srcCanvas, card.corners, card.alreadyCropped);
+    card.rotationDeg = detectBestRotation(warped);
+    card.rotateLabel = card.rotationDeg === 0 ? '' : `Tự xoay ${card.rotationDeg}°`;
+    rebuildCardOutput(card);
+    closeCropModal();
+    renderAll();
+    if (window.CCCD_QR_DB?.onCardAligned) {
+      window.CCCD_QR_DB.onCardAligned(card);
+    }
+  });
+
+  btnCloseCrop.addEventListener('click', closeCropModal);
+  btnCropCancel.addEventListener('click', closeCropModal);
+
+  // ==================== PURE-JS DOCX (STORED ZIP) EXPORT ====================
+  const crcTable = (() => {
+    const t = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+      let c = i;
+      for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+      t[i] = c >>> 0;
+    }
+    return t;
+  })();
+
+  function crc32(bytes) {
+    let crc = 0xffffffff;
+    for (let i = 0; i < bytes.length; i++) {
+      crc = crcTable[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+    }
+    return (crc ^ 0xffffffff) >>> 0;
+  }
+
+  function buildStoredZip(entries) {
+    const enc = new TextEncoder();
+    const localChunks = [];
+    const centralChunks = [];
+    let offset = 0;
+
+    for (const entry of entries) {
+      const nameBytes = enc.encode(entry.name);
+      const data = entry.data instanceof Uint8Array ? entry.data : enc.encode(entry.data);
+      const crc = crc32(data);
+
+      // Local file header (30 bytes + name)
+      const lh = new ArrayBuffer(30);
+      const lv = new DataView(lh);
+      lv.setUint32(0, 0x04034b50, true);
+      lv.setUint16(4, 20, true); // version
+      lv.setUint16(6, 0x0800, true); // UTF-8
+      lv.setUint16(8, 0, true); // method STORED
+      lv.setUint16(10, 0, true);
+      lv.setUint16(12, 0x5421, true);
+      lv.setUint32(14, crc, true);
+      lv.setUint32(18, data.length, true);
+      lv.setUint32(22, data.length, true);
+      lv.setUint16(26, nameBytes.length, true);
+      lv.setUint16(28, 0, true);
+
+      localChunks.push(new Uint8Array(lh), nameBytes, data);
+
+      // Central directory header (46 bytes + name)
+      const ch = new ArrayBuffer(46);
+      const cv = new DataView(ch);
+      cv.setUint32(0, 0x02014b50, true);
+      cv.setUint16(4, 20, true);
+      cv.setUint16(6, 20, true);
+      cv.setUint16(8, 0x0800, true);
+      cv.setUint16(10, 0, true);
+      cv.setUint16(12, 0, true);
+      cv.setUint16(14, 0x5421, true);
+      cv.setUint32(16, crc, true);
+      cv.setUint32(20, data.length, true);
+      cv.setUint32(24, data.length, true);
+      cv.setUint16(28, nameBytes.length, true);
+      cv.setUint16(30, 0, true);
+      cv.setUint16(32, 0, true);
+      cv.setUint16(34, 0, true);
+      cv.setUint16(36, 0, true);
+      cv.setUint32(38, 0, true);
+      cv.setUint32(42, offset, true);
+
+      centralChunks.push(new Uint8Array(ch), nameBytes);
+      offset += 30 + nameBytes.length + data.length;
+    }
+
+    const centralStart = offset;
+    let centralSize = 0;
+    for (const c of centralChunks) centralSize += c.length;
+
+    const eocd = new ArrayBuffer(22);
+    const ev = new DataView(eocd);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(4, 0, true);
+    ev.setUint16(6, 0, true);
+    ev.setUint16(8, entries.length, true);
+    ev.setUint16(10, entries.length, true);
+    ev.setUint32(12, centralSize, true);
+    ev.setUint32(16, centralStart, true);
+    ev.setUint16(20, 0, true);
+
+    return new Blob([...localChunks, ...centralChunks, new Uint8Array(eocd)], {
+      type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    });
+  }
+
+  function canvasToJpegBytes(canvas) {
+    return new Promise((resolve) => {
+      canvas.toBlob(async (blob) => {
+        const buf = await blob.arrayBuffer();
+        resolve(new Uint8Array(buf));
+      }, 'image/jpeg', 0.92);
+    });
+  }
+
+  function buildDrawingXml(rId, docPrId, cxEmu, cyEmu, name) {
+    return `<w:r><w:rPr><w:noProof/></w:rPr><w:drawing>` +
+      `<wp:inline distT="0" distB="0" distL="0" distR="0">` +
+      `<wp:extent cx="${cxEmu}" cy="${cyEmu}"/>` +
+      `<wp:effectExtent l="0" t="0" r="0" b="0"/>` +
+      `<wp:docPr id="${docPrId}" name="Picture ${docPrId}"/>` +
+      `<wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/></wp:cNvGraphicFramePr>` +
+      `<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">` +
+      `<a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">` +
+      `<pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">` +
+      `<pic:nvPicPr><pic:cNvPr id="${docPrId}" name="${escapeHtml(name)}"/><pic:cNvPicPr><a:picLocks noChangeAspect="1"/></pic:cNvPicPr></pic:nvPicPr>` +
+      `<pic:blipFill><a:blip r:embed="${rId}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>` +
+      `<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cxEmu}" cy="${cyEmu}"/></a:xfrm>` +
+      `<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr>` +
+      `</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
+  }
+
+  async function exportDocx() {
+    if (!cards.length) return;
+    btnDocx.disabled = true;
+    btnDocx.textContent = '⏳ Đang tạo Word...';
+
+    try {
+      const perPage = parseInt(perPageSelect.value, 10) || 6;
+      const { w: cardWcm, h: cardHcm } = getCardDimensionsCm();
+      const boxCx = Math.round(cardWcm * 360000);
+      const boxCy = Math.round(cardHcm * 360000);
+      const cellWTwips = Math.round((cardWcm + 0.4) * 567); // ~567 twips/cm
+
+      const entries = [];
+      const relsXmlItems = [];
+
+      for (let i = 0; i < cards.length; i++) {
+        const bytes = await canvasToJpegBytes(cards[i].outputCanvas);
+        const mediaPath = `word/media/image${i + 1}.jpeg`;
+        entries.push({ name: mediaPath, data: bytes });
+        relsXmlItems.push(
+          `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image${i + 1}.jpeg"/>`
+        );
+      }
+
+      const borderVal = borderToggle.checked ? `<w:tcBorders><w:top w:val="single" w:sz="4" w:space="0" w:color="94A3B8"/><w:left w:val="single" w:sz="4" w:space="0" w:color="94A3B8"/><w:bottom w:val="single" w:sz="4" w:space="0" w:color="94A3B8"/><w:right w:val="single" w:sz="4" w:space="0" w:color="94A3B8"/></w:tcBorders>` : '';
+      const totalPages = Math.ceil(cards.length / perPage);
+      let bodyXml = '';
+
+      for (let p = 0; p < totalPages; p++) {
+        const slice = cards.slice(p * perPage, (p + 1) * perPage);
+        bodyXml += `<w:tbl><w:tblPr><w:tblW w:w="${cellWTwips * 2}" w:type="dxa"/><w:jc w:val="center"/>` +
+          `<w:tblBorders><w:top w:val="none"/><w:left w:val="none"/><w:bottom w:val="none"/><w:right w:val="none"/><w:insideH w:val="none"/><w:insideV w:val="none"/></w:tblBorders>` +
+          `<w:tblCellMar><w:top w:w="60" w:type="dxa"/><w:left w:w="60" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/><w:right w:w="60" w:type="dxa"/></w:tblCellMar>` +
+          `</w:tblPr><w:tblGrid><w:gridCol w:w="${cellWTwips}"/><w:gridCol w:w="${cellWTwips}"/></w:tblGrid>`;
+
+        for (let r = 0; r < slice.length; r += 2) {
+          bodyXml += `<w:tr><w:trPr><w:cantSplit/></w:trPr>`;
+          for (let c = 0; c < 2; c++) {
+            const cardIdx = p * perPage + r + c;
+            bodyXml += `<w:tc><w:tcPr><w:tcW w:w="${cellWTwips}" w:type="dxa"/>${borderVal}<w:vAlign w:val="center"/></w:tcPr>`;
+            if (r + c < slice.length) {
+              const card = cards[cardIdx];
+              const imgAR = card.outputCanvas.width / card.outputCanvas.height;
+              let drawCx = boxCx, drawCy = Math.round(boxCx / imgAR);
+              if (drawCy > boxCy) {
+                drawCy = boxCy;
+                drawCx = Math.round(boxCy * imgAR);
+              }
+              bodyXml += `<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr>` +
+                buildDrawingXml(`rId${cardIdx + 1}`, cardIdx + 1, drawCx, drawCy, card.name) +
+                `</w:p>`;
+            } else {
+              bodyXml += `<w:p/>`;
+            }
+            bodyXml += `</w:tc>`;
+          }
+          bodyXml += `</w:tr>`;
+        }
+        bodyXml += `</w:tbl>`;
+
+        if (p < totalPages - 1) {
+          bodyXml += `<w:p><w:r><w:br w:type="page"/></w:r></w:p>`;
+        }
+      }
+
+      const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+        `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" ` +
+        `xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" ` +
+        `xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" ` +
+        `xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" ` +
+        `xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">` +
+        `<w:body>${bodyXml}` +
+        `<w:sectPr><w:pgSz w:w="11907" w:h="16840" w:code="9"/>` +
+        `<w:pgMar w:top="510" w:right="454" w:bottom="510" w:left="454" w:header="720" w:footer="720" w:gutter="0"/>` +
+        `</w:sectPr></w:body></w:document>`;
+
+      const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+        `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">` +
+        `<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>` +
+        `<Default Extension="xml" ContentType="application/xml"/>` +
+        `<Default Extension="jpeg" ContentType="image/jpeg"/>` +
+        `<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>` +
+        `</Types>`;
+
+      const rootRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+        `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
+        `<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>` +
+        `</Relationships>`;
+
+      const docRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+        `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
+        relsXmlItems.join('') +
+        `</Relationships>`;
+
+      entries.push(
+        { name: '[Content_Types].xml', data: contentTypesXml },
+        { name: '_rels/.rels', data: rootRelsXml },
+        { name: 'word/document.xml', data: documentXml },
+        { name: 'word/_rels/document.xml.rels', data: docRelsXml }
+      );
+
+      const docxBlob = buildStoredZip(entries);
+      const now = new Date();
+      const dd = String(now.getDate()).padStart(2, '0');
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const fileName = `Doc2 -${dd}-${mm}.docx`;
+
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(docxBlob);
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    } finally {
+      btnDocx.disabled = cards.length === 0;
+      btnDocx.textContent = '📄 Tải Word (.docx)';
+    }
+  }
+
+  // ==================== EVENTS ====================
+  btnPickFiles.addEventListener('click', () => fileInput.click());
+  dropzone.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', (e) => {
+    handleFiles(e.target.files);
+    fileInput.value = '';
+  });
+
+  ['dragenter', 'dragover'].forEach(evt => {
+    dropzone.addEventListener(evt, (e) => {
+      e.preventDefault();
+      dropzone.classList.add('dragover');
+    });
+    document.addEventListener(evt, (e) => e.preventDefault());
+  });
+  ['dragleave', 'drop'].forEach(evt => {
+    dropzone.addEventListener(evt, (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+    });
+  });
+  document.addEventListener('drop', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    dropzone.classList.remove('dragover');
+    if (e.dataTransfer?.files?.length) handleFiles(e.dataTransfer.files);
+  });
+
+  // Paste from clipboard (Ctrl+V)
+  window.addEventListener('paste', (e) => {
+    const items = e.clipboardData?.items;
+    if (!items) return;
+    const files = [];
+    for (const item of items) {
+      if (item.type.startsWith('image/')) {
+        const f = item.getAsFile();
+        if (f) files.push(f);
+      }
+    }
+    if (files.length) handleFiles(files);
+  });
+
+  perPageSelect.addEventListener('change', renderAll);
+  borderToggle.addEventListener('change', renderAll);
+  sizePreset.addEventListener('change', () => {
+    customSizeBox.classList.toggle('show', sizePreset.value === 'custom');
+    renderAll();
+  });
+  customW.addEventListener('input', renderAll);
+  customH.addEventListener('input', renderAll);
+
+  filterSelect.addEventListener('change', () => {
+    cards.forEach(rebuildCardOutput);
+    renderAll();
+  });
+
+  btnPrint.addEventListener('click', () => window.print());
+  btnDocx.addEventListener('click', exportDocx);
+  btnClear.addEventListener('click', () => {
+    cards.length = 0;
+    renderAll();
+  });
+
+  // ==================== PHONE HTTPS LIVE SYNC ====================
+  const sseStatus = document.getElementById('sseStatus');
+  const mobileUrlInput = document.getElementById('mobileUrlInput');
+  const btnCopyMobileUrl = document.getElementById('btnCopyMobileUrl');
+  const btnLoadServerPhotos = document.getElementById('btnLoadServerPhotos');
+  const btnClearServer = document.getElementById('btnClearServer');
+  const seenServerFiles = new Map();
+  const initialServerFiles = new Map();
+  let lastSeenQrEventId = 0;
+
+  function handleLiveQrEvent(evt) {
+    if (!evt || !evt.qr) return;
+    if (evt.id && evt.id <= lastSeenQrEventId) return;
+    if (evt.id) lastSeenQrEventId = evt.id;
+    if (window.CCCD_QR_DB?.applyLiveQrFromPhone) {
+      window.CCCD_QR_DB.applyLiveQrFromPhone(evt);
+    }
+  }
+
+  async function ingestServerPhoto(photo, forceReload = false) {
+    if (!photo || !photo.name) return;
+    const ver = photo.ver || 0;
+    if (!forceReload && seenServerFiles.has(photo.name) && seenServerFiles.get(photo.name) === ver) return;
+    seenServerFiles.set(photo.name, ver);
+    try {
+      const sep = photo.url.includes('?') ? '&' : '?';
+      const resp = await fetch(`${photo.url}${sep}v=${encodeURIComponent(ver || Date.now())}`, { cache: 'no-store' });
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const blob = await resp.blob();
+      const file = new File([blob], photo.name, { type: blob.type || 'image/jpeg' });
+      file._serverName = photo.name;
+      if (photo.qr) file._preQr = photo.qr;
+      handleFiles([file]);
+    } catch (err) {
+      seenServerFiles.delete(photo.name);
+      console.error('Khong tai duoc anh tu server:', photo, err);
+    }
+  }
+
+  async function initServerWatermark() {
+    try {
+      const [r1, r2] = await Promise.all([
+        fetch('/api/photos', { cache: 'no-store' }),
+        fetch('/api/qr/latest', { cache: 'no-store' }).catch(() => null)
+      ]);
+      if (r1.ok) {
+        const list = await r1.json();
+        for (const p of list) {
+          if (p && p.name) initialServerFiles.set(p.name, p.ver || 0);
+        }
+      }
+      if (r2 && r2.ok) {
+        const qd = await r2.json();
+        if (qd?.event?.id) lastSeenQrEventId = qd.event.id;
+      }
+    } catch {}
+  }
+
+  // Fallback polling moi 2 giay: bao dam KHONG BAO GIO sot anh/QR ke ca khi SSE dut tam thoi
+  async function pollNewServerPhotos() {
+    try {
+      const [r1, r2] = await Promise.all([
+        fetch('/api/photos', { cache: 'no-store' }),
+        fetch('/api/qr/latest', { cache: 'no-store' }).catch(() => null)
+      ]);
+      if (r2 && r2.ok) {
+        const qd = await r2.json();
+        if (qd?.event?.id && qd.event.id > lastSeenQrEventId) {
+          handleLiveQrEvent(qd.event);
+        }
+      }
+      if (r1.ok) {
+        const list = await r1.json();
+        for (const p of list) {
+          if (!p || !p.name) continue;
+          const ver = p.ver || 0;
+          if (seenServerFiles.has(p.name) && seenServerFiles.get(p.name) === ver) continue;
+          if (!seenServerFiles.has(p.name) && initialServerFiles.has(p.name) && initialServerFiles.get(p.name) === ver) continue;
+          initialServerFiles.delete(p.name);
+          await ingestServerPhoto(p);
+        }
+      }
+    } catch {}
+  }
+
+  async function loadServerInfo() {
+    try {
+      const r = await fetch('/api/info', { cache: 'no-store' });
+      if (!r.ok) return;
+      const info = await r.json();
+      mobileUrlInput.value = info.mobileUrl;
+      mobileUrlInput.setAttribute('value', info.mobileUrl);
+    } catch {}
+  }
+
+  async function loadExistingServerPhotos() {
+    try {
+      const r = await fetch('/api/photos', { cache: 'no-store' });
+      if (!r.ok) return;
+      const list = await r.json();
+      for (const p of list) {
+        initialServerFiles.delete(p.name);
+        await ingestServerPhoto(p, true);
+      }
+    } catch {}
+  }
+
+  function connectPhoneEvents() {
+    const es = new EventSource('/api/events');
+    es.onopen = () => {
+      sseStatus.className = 'sse-badge';
+      sseStatus.textContent = '🟢 Đang chờ ĐT';
+    };
+    es.addEventListener('new_photo', (e) => {
+      try {
+        const photo = JSON.parse(e.data);
+        initialServerFiles.delete(photo.name);
+        ingestServerPhoto(photo, true);
+      } catch {}
+    });
+    es.addEventListener('qr_scanned', (e) => {
+      try {
+        const evt = JSON.parse(e.data);
+        handleLiveQrEvent(evt);
+      } catch {}
+    });
+    es.addEventListener('cleared', () => {
+      seenServerFiles.clear();
+      initialServerFiles.clear();
+    });
+    es.onerror = () => {
+      sseStatus.className = 'sse-badge err';
+      sseStatus.textContent = '🔴 Mất nối server';
+    };
+  }
+
+  btnCopyMobileUrl.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(mobileUrlInput.value);
+      btnCopyMobileUrl.textContent = '✓ Đã copy';
+      setTimeout(() => { btnCopyMobileUrl.textContent = '📋 Copy'; }, 1500);
+    } catch {
+      mobileUrlInput.select();
+      document.execCommand('copy');
+    }
+  });
+
+  btnLoadServerPhotos.addEventListener('click', loadExistingServerPhotos);
+  btnClearServer.addEventListener('click', async () => {
+    await fetch('/api/clear', { method: 'POST' });
+    seenServerFiles.clear();
+    initialServerFiles.clear();
+  });
+
+  loadServerInfo();
+  initServerWatermark().then(() => {
+    connectPhoneEvents();
+    setInterval(pollNewServerPhotos, 2000);
+  });
+
+  window.CCCD_REGISTER_SERVER_NAME = (name, ver) => {
+    if (name) {
+      initialServerFiles.delete(name);
+      seenServerFiles.set(name, ver || 0);
+    }
+  };
+  window.CCCD_RENDER_ALL = renderAll;
+  renderAll();
+})();
+</script>
+<script src="/lib/zxing_reader.js"></script>
+<script src="/lib/jsQR.js"></script>
+<script src="/lib/tess/tesseract.min.js"></script>
+<script src="/lib/qr_db.js?v=20261230_2"></script>
+</body>
+</html>
