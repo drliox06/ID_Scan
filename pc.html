@@ -467,8 +467,51 @@
     display: block;
   }
 
-  .a4-card-slot:hover::after {
-    content: "Bấm để cắt / xoay lại";
+  .a4-card-slot.empty-slot {
+    cursor: default;
+    border: 1px dashed #e2e8f0;
+    border-radius: 4px;
+    background: #f8fafc;
+    color: #94a3b8;
+    font-size: 11px;
+    font-weight: 500;
+    transition: background 0.12s, border-color 0.12s;
+  }
+
+  .a4-card-slot[draggable="true"] {
+    cursor: grab;
+  }
+  .a4-card-slot.dragging, .card-item.dragging {
+    opacity: 0.42;
+  }
+  .a4-card-slot.drag-target, .card-item.drag-target {
+    outline: 2.5px dashed #2563eb !important;
+    outline-offset: -2px;
+    background: #dbeafe !important;
+    color: #1d4ed8 !important;
+  }
+  .new-row-dropzone {
+    display: none;
+    grid-column: 1 / -1;
+    border: 2px dashed #60a5fa;
+    background: #eff6ff;
+    color: #1d4ed8;
+    border-radius: 8px;
+    padding: 10px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  body.dragging-card .new-row-dropzone {
+    display: block;
+  }
+  .new-row-dropzone.drag-target {
+    background: #dbeafe;
+    border-color: #1d4ed8;
+  }
+
+  .a4-card-slot:not(.empty-slot):hover::after {
+    content: "Bấm cắt/xoay · Kéo thả đổi vị trí";
     position: absolute;
     inset: 0;
     background: rgba(37, 99, 235, 0.22);
@@ -479,6 +522,7 @@
     align-items: center;
     justify-content: center;
     text-shadow: 0 1px 3px rgba(0,0,0,0.6);
+    pointer-events: none;
   }
 
   /* ===== LOADING OVERLAY ===== */
@@ -758,6 +802,72 @@
   .field-fused { background: #f0fdf4 !important; border-color: #34d399 !important; }
   .field-conflict { background: #fffbeb !important; border-color: #f59e0b !important; }
 
+  /* ===== LOG MODAL ===== */
+  .log-modal { max-width: 1040px; }
+  .log-toolbar {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    background: #f8fafc;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .log-toolbar input[type="text"] {
+    flex: 1;
+    min-width: 220px;
+    padding: 6px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 13px;
+  }
+  .log-table-wrap {
+    flex: 1;
+    overflow: auto;
+    max-height: 62vh;
+    background: #fff;
+  }
+  .log-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+  .log-table th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #f1f5f9;
+    color: #334155;
+    text-align: left;
+    padding: 8px 9px;
+    border-bottom: 1px solid #cbd5e1;
+    white-space: nowrap;
+    font-size: 11.5px;
+  }
+  .log-table td {
+    padding: 7px 9px;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: middle;
+  }
+  .log-table tbody tr {
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+  .log-table tbody tr:hover { background: #eff6ff; }
+  .log-table tbody tr.selected { background: #dbeafe; }
+  .log-empty {
+    padding: 36px 20px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .log-addr-cell {
+    max-width: 280px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   /* ===== PRINT STYLES ===== */
   @page {
     size: A4 portrait;
@@ -794,6 +904,14 @@
       height: 297mm !important;
     }
     .a4-card-slot:hover::after {
+      display: none !important;
+    }
+    .a4-card-slot.empty-slot {
+      border: none !important;
+      background: transparent !important;
+      color: transparent !important;
+    }
+    .new-row-dropzone {
       display: none !important;
     }
   }
@@ -905,6 +1023,7 @@
           <span class="badge" id="dbOcrBadge">OCR: ...</span>
           <button class="btn btn-sm" id="btnOcrCurrent" type="button" title="Chạy OCR Tiếng Việt (Tesseract vie) trên ảnh hiện tại">🔍 OCR</button>
           <button class="btn btn-sm" id="btnFuseSides" type="button" title="Hợp nhất đối chiếu Mặt trước (OCR) + Mặt sau (MRZ / Ngày cấp)">🔀 Ghép 2 mặt</button>
+          <button class="btn btn-sm" id="btnOpenLogModal" type="button" title="Mở / tải file log QR &amp; OCR để click đúp điền nhanh vào form">📋 Nạp Log</button>
           <button class="btn btn-sm" id="btnRefreshCourses" type="button">🔄 Tải khóa</button>
           <button class="btn btn-sm" id="btnResetDbForm" type="button">🧹 Làm trống</button>
         </div>
@@ -992,6 +1111,51 @@
   </div>
 </main>
 
+<!-- Modal nạp & chọn từ file Log QR / OCR -->
+<div class="modal-backdrop" id="logModal">
+  <div class="modal log-modal">
+    <div class="modal-header">
+      <h3>📋 Nạp file Log QR / OCR — Click đúp vào 1 dòng để điền vào form DB</h3>
+      <button class="btn btn-sm" id="btnCloseLogModal" type="button">✕ Đóng</button>
+    </div>
+    <div class="log-toolbar">
+      <button class="btn btn-primary btn-sm" id="btnPickLogFile" type="button">📂 Chọn file Log (.csv / .txt)</button>
+      <input type="file" id="logFileInput" accept=".csv,.txt,.log,text/csv,text/plain" hidden />
+      <button class="btn btn-sm" id="btnReloadServerLog" type="button">🔄 Tải qr_log.csv từ Server</button>
+      <input type="text" id="logSearchInput" placeholder="🔎 Tìm theo Họ tên, Số CCCD, Địa chỉ, Nguồn..." autocomplete="off" />
+      <label style="font-size:12px; color:#334155; display:flex; align-items:center; gap:4px; cursor:pointer; white-space:nowrap;">
+        <input type="checkbox" id="chkLogDedup" checked /> Gộp trùng CCCD
+      </label>
+    </div>
+    <div class="log-table-wrap">
+      <table class="log-table">
+        <thead>
+          <tr>
+            <th>Thời gian</th>
+            <th>Nguồn</th>
+            <th>Số CCCD</th>
+            <th>Họ và tên</th>
+            <th>Ngày sinh</th>
+            <th>GT</th>
+            <th>Địa chỉ gốc</th>
+            <th>Ngày cấp</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="logTableBody">
+          <tr><td colspan="9" class="log-empty">Đang tải dữ liệu log...</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="modal-footer">
+      <span class="modal-hint" id="logModalHint">Mẹo: <b>Click đúp</b> vào bất kỳ dòng nào để điền ngay vào form &amp; tự quy đổi ĐVHC 2 cấp, sẵn sàng bấm Lưu SQL Server.</span>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-sm" id="btnLogCloseFooter" type="button">Đóng</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- Modal cắt lại 4 góc -->
 <div class="modal-backdrop" id="cropModal">
   <div class="modal">
@@ -1019,8 +1183,12 @@
   'use strict';
 
   // ==================== STATE ====================
-  const cards = []; // { id, name, srcCanvas, corners, alreadyCropped, rotationDeg, cropModeLabel, rotateLabel, outputCanvas, outputUrl }
+  const cards = []; // Flat view synchronized from cardRows for CCCD_GET_CARDS & sidebar
+  const cardRows = []; // Explicit 1-CCCD-per-row layout: { rowId, personKey, batchId, front: card|null, back: card|null }
   let nextId = 1;
+  let nextBatchId = 1;
+  let nextRowId = 1;
+  let dragCardId = null;
   let editingCardId = null;
   let modalCorners = null;
   let draggingCornerIdx = -1;
@@ -1833,8 +2001,8 @@
       return total ? hit / total : 0;
     };
 
-    const isRedOrEmblem = (r, g, b) => (r > 115 && r - g > 20 && r - b > 35) ? 1 : 0;
-    const isGoldChip = (r, g, b) => (r > 115 && g > 95 && r - b > 28 && g - b > 18 && r >= g - 10) ? 1 : 0;
+    const isRedOrEmblem = (r, g, b) => (r > 125 && r - g > 42 && r - b > 52) ? 1 : 0;
+    const isGoldChip = (r, g, b) => (r > 115 && g > 95 && r - b > 26 && g - b > 18 && r >= g - 12 && r - g <= 42) ? 1 : 0;
 
     // 1. Front: Red/gold Quoc huy strictly in corner (top-left vs bottom-right)
     const emblemTL = scanBox(0.03, 0.04, 0.26, 0.39, isRedOrEmblem);
@@ -1875,9 +2043,9 @@
     const mrzBot = mrzBandScore(0.64, 0.93);
     const mrzTop = mrzBandScore(0.07, 0.36);
 
-    // 4. Back: Gold chip on left-middle vs right-middle
-    const chipLeft = scanBox(0.10, 0.32, 0.33, 0.68, isGoldChip);
-    const chipRight = scanBox(0.67, 0.32, 0.90, 0.68, isGoldChip);
+    // 4. Back: Gold chip on left vs right (covers both 2021 mid-left and 2024 upper-left positions)
+    const chipLeft = scanBox(0.07, 0.20, 0.33, 0.68, isGoldChip);
+    const chipRight = scanBox(0.67, 0.20, 0.93, 0.68, isGoldChip);
 
     // 5. Back: High-contrast QR / Fingerprints in top-right vs bottom-left
     const contrastDensity = (x0f, y0f, x1f, y1f) => {
@@ -1951,17 +2119,18 @@
       return total ? hit / total : 0;
     };
 
-    const isRedOrEmblem = (r, g, b) => (r > 115 && r - g > 20 && r - b > 35) ? 1 : 0;
-    const isGoldChip = (r, g, b) => (r > 115 && g > 95 && r - b > 28 && g - b > 18 && r >= g - 10) ? 1 : 0;
+    // Tighten crimson-red threshold so yellow-gold EMV chip on 2024 Back NEVER triggers emblemTL!
+    const isRedOrEmblem = (r, g, b) => (r > 125 && r - g > 42 && r - b > 52) ? 1 : 0;
+    const isGoldChip = (r, g, b) => (r > 115 && g > 95 && r - b > 26 && g - b > 18 && r >= g - 12 && r - g <= 42) ? 1 : 0;
 
-    // Front cues (both 2021 CCCD gan chip & 2024 The Can cuoc): red Quoc huy top-left + red title top-center
+    // Front cues (both 2021 CCCD & 2024 The Can cuoc): bright-red Quoc huy top-left + red title top-center (2021)
     const emblemTL = scanBox(0.03, 0.04, 0.25, 0.39, isRedOrEmblem);
     const titleTop = scanBox(0.25, 0.14, 0.82, 0.42, isRedOrEmblem);
 
-    // Back cues (both 2021 & 2024): 3-line pale MRZ band at bottom + gold chip at left-middle
+    // Back cues (both 2021 & 2024): 3-line MRZ band at bottom + gold chip at left (2021 mid-left, 2024 upper-left)
     let activeRows = 0, satSum = 0, pxCnt = 0;
-    const my0 = Math.floor(0.64 * H), my1 = Math.ceil(0.94 * H);
-    const mx0 = Math.floor(0.06 * W), mx1 = Math.floor(0.94 * W);
+    const my0 = Math.floor(0.64 * H), my1 = Math.ceil(0.95 * H);
+    const mx0 = Math.floor(0.05 * W), mx1 = Math.floor(0.95 * W);
     for (let y = my0; y < my1; y++) {
       let darkLeft = 0, darkMid = 0, darkRight = 0;
       for (let x = mx0; x < mx1; x++) {
@@ -1971,7 +2140,7 @@
         const sat = Math.max(r, g, b) - Math.min(r, g, b);
         satSum += sat;
         pxCnt++;
-        if (luma < 115 && sat < 45) {
+        if (luma < 130 && sat < 55) {
           const rel = (x - mx0) / (mx1 - mx0);
           if (rel < 0.33) darkLeft++;
           else if (rel < 0.66) darkMid++;
@@ -1981,17 +2150,17 @@
       if (darkLeft >= 3 && darkMid >= 3 && darkRight >= 3) activeRows++;
     }
     const avgSat = satSum / Math.max(1, pxCnt);
-    const mrzBot = (activeRows / Math.max(1, my1 - my0)) * (avgSat < 36 ? 1.0 : 0.25);
-    const chipLeft = scanBox(0.09, 0.30, 0.33, 0.68, isGoldChip);
+    const mrzBot = (activeRows / Math.max(1, my1 - my0)) * (avgSat < 52 ? 1.0 : 0.40);
+    const chipLeft = scanBox(0.07, 0.20, 0.33, 0.68, isGoldChip);
 
     const frontScore = emblemTL * 450 + titleTop * 320;
-    const backScore = mrzBot * 130 + chipLeft * 95;
+    const backScore = mrzBot * 150 + chipLeft * 110;
     const score = frontScore - backScore;
 
     let side = 'unknown';
-    if ((emblemTL > 0.012 && score > 2.5) || score > 8) {
+    if ((emblemTL > 0.012 && mrzBot < 0.12 && score > 3.0) || score > 9) {
       side = 'mat_truoc';
-    } else if ((mrzBot > 0.06 && emblemTL < 0.012) || score < -5) {
+    } else if ((mrzBot > 0.08 && emblemTL < 0.012) || score < -4) {
       side = 'mat_sau';
     }
 
@@ -2056,6 +2225,7 @@
 
   async function processFileBatch(files) {
     processingBar.classList.add('show');
+    const batchId = nextBatchId++;
     const batchCards = [];
     for (let i = 0; i < files.length; i++) {
       const f = files[i];
@@ -2070,9 +2240,11 @@
 
         const card = {
           id: nextId++,
+          batchId,
           name: f.name || `anh_${nextId}.jpg`,
           origName: f.name || `anh_${nextId}.jpg`,
           isFromServer: !!f._serverName,
+          origServerName: f._serverName || null,
           serverName: f._serverName || null,
           preQr: f._preQr || '',
           srcCanvas,
@@ -2107,48 +2279,241 @@
       }
     }
 
-    const addedInBatch = new Set();
+    const isTempUploadName = (n) => /^\d{8}_\d{6}_/.test(n || '');
+    const toInsert = [];
     for (const card of batchCards) {
-      // Chi ghi de card cu khi la anh dong bo tu server (chup lai / poll trung ten),
-      // KHONG BAO GIO xoa/gop mat anh trong cung 1 luot chon/upload!
-      const dupIdx = (card.isFromServer && card.serverName)
-        ? cards.findIndex(c => !addedInBatch.has(c) && c.serverName && c.serverName.toLowerCase() === card.serverName.toLowerCase())
-        : -1;
-      if (dupIdx >= 0) {
-        cards[dupIdx] = card;
-      } else {
-        cards.push(card);
+      // Neu tai lai DUNG file da dinh danh tu server -> go ban cu khoi cardRows
+      if (card.isFromServer && card.origServerName && !isTempUploadName(card.origServerName)) {
+        const origLow = card.origServerName.toLowerCase();
+        const dupCard = cards.find(c =>
+          (c.origServerName && c.origServerName.toLowerCase() === origLow) ||
+          (c.serverName && c.serverName.toLowerCase() === origLow)
+        );
+        if (dupCard) {
+          removeCardFromRows(dupCard.id);
+        }
       }
-      addedInBatch.add(card);
+      toInsert.push(card);
+    }
+    // Neu la cap 2 anh cung 1 CCCD thi xep Mat truoc truoc Mat sau
+    if (toInsert.length === 2 && toInsert[0].detectedSide === 'mat_sau' && toInsert[1].detectedSide === 'mat_truoc') {
+      toInsert.reverse();
+    }
+    if (toInsert.length) {
+      insertCardsIntoRows(toInsert);
+      if (cardList) cardList.scrollTop = 0;
     }
 
     processingBar.classList.remove('show');
     renderAll();
   }
 
+  // ==================== GROUP CARDS: 1 CCCD = 1 ROW + DRAG & DROP ====================
+  function getCardPersonKey(card) {
+    if (!card) return '';
+    const s1 = String(card.savedSoCC || '').replace(/\D/g, '');
+    if (s1.length >= 9) return s1;
+    const s2 = String(card.qrData?.soCmt || '').replace(/\D/g, '');
+    if (s2.length >= 9) return s2;
+    const nm = String(card.serverName || card.name || '');
+    const mNew = nm.match(/^(\d{9,12})_/);
+    if (mNew) return mNew[1];
+    const mOld = nm.match(/-\s*(\d{9,12})\s*-/);
+    if (mOld) return mOld[1];
+    return '';
+  }
+
+  function getCardRowSide(card) {
+    if (!card) return 'mat_truoc';
+    if (card.detectedSide === 'mat_sau') return 'mat_sau';
+    if (card.detectedSide === 'mat_truoc') return 'mat_truoc';
+    const nm = String(card.serverName || card.name || '');
+    if (/mat[_ ]?sau|\bback\b/i.test(nm)) return 'mat_sau';
+    if (/mat[_ ]?truoc|\bfront\b/i.test(nm)) return 'mat_truoc';
+    if (card.visualSideInfo?.side === 'mat_sau') return 'mat_sau';
+    return 'mat_truoc';
+  }
+
+  function refreshRowKey(row) {
+    if (!row) return;
+    row.personKey = getCardPersonKey(row.front) || getCardPersonKey(row.back) || '';
+  }
+
+  function cleanupEmptyRows() {
+    for (let i = cardRows.length - 1; i >= 0; i--) {
+      if (!cardRows[i].front && !cardRows[i].back) {
+        cardRows.splice(i, 1);
+      } else {
+        refreshRowKey(cardRows[i]);
+      }
+    }
+  }
+
+  function syncCardsOrderFromRows() {
+    cleanupEmptyRows();
+    cards.length = 0;
+    for (const row of cardRows) {
+      if (row.front) cards.push(row.front);
+      if (row.back) cards.push(row.back);
+    }
+  }
+
+  function findCardSlot(cardId) {
+    for (let r = 0; r < cardRows.length; r++) {
+      if (cardRows[r].front && cardRows[r].front.id === cardId) return { rowIdx: r, slot: 'front', card: cardRows[r].front };
+      if (cardRows[r].back && cardRows[r].back.id === cardId) return { rowIdx: r, slot: 'back', card: cardRows[r].back };
+    }
+    return null;
+  }
+
+  function removeCardFromRows(cardId) {
+    const pos = findCardSlot(cardId);
+    if (!pos) return;
+    cardRows[pos.rowIdx][pos.slot] = null;
+    syncCardsOrderFromRows();
+  }
+
+  // Chen cac anh moi vao cardRows: tu ghep vao hang co san cung so CCCD (va dua hang do len dau),
+  // hoac tao hang moi o dau danh sach neu la CCCD moi!
+  function insertCardsIntoRows(newCards) {
+    const batchCreatedRows = [];
+    for (const card of (newCards || [])) {
+      const personKey = getCardPersonKey(card);
+      const side = getCardRowSide(card);
+
+      // 1. Thu ghep vao hang da co cung so CCCD con cho trong (bat ke hang do dang o dau)
+      if (personKey) {
+        let matchedIdx = -1;
+        for (let i = 0; i < cardRows.length; i++) {
+          const row = cardRows[i];
+          const rKey = getCardPersonKey(row.front) || getCardPersonKey(row.back) || row.personKey;
+          if (rKey === personKey && (!row.front || !row.back)) {
+            matchedIdx = i;
+            break;
+          }
+        }
+        if (matchedIdx >= 0) {
+          const row = cardRows[matchedIdx];
+          if (side === 'mat_truoc' && !row.front) row.front = card;
+          else if (side === 'mat_sau' && !row.back) row.back = card;
+          else if (!row.front) row.front = card;
+          else row.back = card;
+          refreshRowKey(row);
+          // Dua hang vua ghep xong len dau danh sach
+          cardRows.splice(matchedIdx, 1);
+          cardRows.unshift(row);
+          continue;
+        }
+      } else if (card.batchId) {
+        // 2. Chua co so CCCD: chi ghep cung hang voi anh chua ro so trong CUNG luot upload
+        const openBatchRow = batchCreatedRows.find(r => !r.personKey && r.batchId === card.batchId && (!r.front || !r.back));
+        if (openBatchRow) {
+          if (side === 'mat_truoc' && !openBatchRow.front) openBatchRow.front = card;
+          else if (side === 'mat_sau' && !openBatchRow.back) openBatchRow.back = card;
+          else if (!openBatchRow.front) openBatchRow.front = card;
+          else openBatchRow.back = card;
+          continue;
+        }
+      }
+
+      // 3. Tao hang rieng moi
+      const newRow = {
+        rowId: nextRowId++,
+        personKey,
+        batchId: card.batchId || null,
+        front: side === 'mat_sau' ? null : card,
+        back: side === 'mat_sau' ? card : null
+      };
+      batchCreatedRows.push(newRow);
+      cardRows.unshift(newRow);
+    }
+    syncCardsOrderFromRows();
+  }
+
+  // Keo tha 1 anh vao 1 o (o trong hoac hoan doi voi anh khac)
+  function dropCardOnSlot(sourceCardId, targetRowIdx, targetSlot) {
+    const src = findCardSlot(sourceCardId);
+    if (!src) return;
+    if (src.rowIdx === targetRowIdx && src.slot === targetSlot) return;
+    const dstRow = cardRows[targetRowIdx];
+    if (!dstRow) return;
+
+    const srcCard = src.card;
+    const dstCard = dstRow[targetSlot];
+
+    cardRows[src.rowIdx][src.slot] = dstCard || null;
+    dstRow[targetSlot] = srcCard;
+
+    srcCard.detectedSide = (targetSlot === 'back') ? 'mat_sau' : 'mat_truoc';
+    if (dstCard) {
+      dstCard.detectedSide = (src.slot === 'back') ? 'mat_sau' : 'mat_truoc';
+    }
+    syncCardsOrderFromRows();
+    renderAll();
+  }
+
+  // Tach 1 anh sang 1 hang rieng moi
+  function moveCardToNewRow(sourceCardId, insertAtTop = false) {
+    const src = findCardSlot(sourceCardId);
+    if (!src) return;
+    const srcRow = cardRows[src.rowIdx];
+    // Neu anh da o 1 minh 1 hang roi thi khong can tach them
+    if (!srcRow.front || !srcRow.back) return;
+    const card = src.card;
+    srcRow[src.slot] = null;
+    const side = getCardRowSide(card);
+    const newRow = {
+      rowId: nextRowId++,
+      personKey: getCardPersonKey(card),
+      batchId: card.batchId || null,
+      front: side === 'mat_sau' ? null : card,
+      back: side === 'mat_sau' ? card : null
+    };
+    if (insertAtTop) cardRows.unshift(newRow);
+    else cardRows.splice(src.rowIdx + 1, 0, newRow);
+    syncCardsOrderFromRows();
+    renderAll();
+  }
+
+  function clearDragHighlights() {
+    document.querySelectorAll('.drag-target, .dragging').forEach(el => {
+      el.classList.remove('drag-target', 'dragging');
+    });
+    document.body.classList.remove('dragging-card');
+    dragCardId = null;
+  }
+
   // ==================== RENDER UI ====================
   function renderAll() {
+    syncCardsOrderFromRows();
     const perPage = parseInt(perPageSelect.value, 10) || 6;
+    const rowsPerPage = Math.max(1, Math.floor(perPage / 2));
     const { w, h } = getCardDimensionsCm();
-    const totalPages = cards.length ? Math.ceil(cards.length / perPage) : 0;
+    const totalPages = cardRows.length ? Math.ceil(cardRows.length / rowsPerPage) : 0;
 
-    statsCount.textContent = `${cards.length} ảnh · ${totalPages} trang A4`;
+    statsCount.textContent = `${cards.length} ảnh · ${cardRows.length} CCCD · ${totalPages} trang A4`;
     btnDocx.disabled = cards.length === 0;
     btnPrint.disabled = cards.length === 0;
     btnClear.disabled = cards.length === 0;
 
-    // 1. Sidebar list
+    // 1. Sidebar list (ho tro keo tha doi vi tri + nut tach hang)
     cardList.innerHTML = '';
     cards.forEach((card, idx) => {
+      const pos = findCardSlot(card.id);
+      const row = pos ? cardRows[pos.rowIdx] : null;
+      const sideTag = (pos ? pos.slot === 'back' : getCardRowSide(card) === 'mat_sau') ? 'Mặt sau' : 'Mặt trước';
+      const canSplit = !!(row && row.front && row.back);
       const item = document.createElement('div');
       item.className = 'card-item';
+      item.draggable = true;
       item.innerHTML = `
         <div class="card-item-top">
-          <img class="card-thumb" src="${card.outputUrl}" title="Bấm để chỉnh 4 góc cắt" />
+          <img class="card-thumb" src="${card.outputUrl}" title="Bấm để chỉnh 4 góc cắt" draggable="false" />
           <div class="card-meta">
             <div class="card-name" title="${escapeHtml(card.name)}">${idx + 1}. ${escapeHtml(card.name)}</div>
             <div class="card-badges">
               <span class="badge ${card.alreadyCropped ? 'already' : 'auto-crop'}">${card.cropModeLabel}</span>
+              <span class="badge">${sideTag}</span>
               ${card.rotateLabel ? `<span class="badge rotated">${card.rotateLabel}</span>` : ''}
               ${card.qrData ? `<span class="badge ${card.qrData.source === 'fused' ? 'fused' : ((card.qrData.source === 'mrz' || card.qrData.source === 'win_ocr') ? 'rotated' : 'qr-ok')}" title="${escapeHtml(card.qrData.hoVaTen || '')}">${card.qrData.source === 'phone_qr' ? '⚡ QR (ĐT)' : (card.qrData.source === 'fused' ? '🔀 Hợp nhất ✓' : (card.qrData.source === 'mrz' ? 'MRZ ✓' : (card.qrData.source === 'win_ocr' ? 'OCR ✓' : 'QR ✓')))}</span>` : ''}
               ${card.savedToIdImg ? `<span class="badge already" title="Đã lưu tại D:\\GPLX\\ID_Img">💾 ID_Img</span>` : ''}
@@ -2161,11 +2526,38 @@
           <button class="btn btn-sm" data-act="rotL" title="Xoay trái 90°">⟲ 90°</button>
           <button class="btn btn-sm" data-act="rotR" title="Xoay phải 90°">⟳ 90°</button>
           <button class="btn btn-sm" data-act="rot180" title="Lật ngược 180°">⇅ 180°</button>
+          ${canSplit ? `<button class="btn btn-sm" data-act="split" title="Tách ảnh này sang 1 hàng riêng">↳ Tách</button>` : ''}
           <button class="btn btn-sm" data-act="up" ${idx === 0 ? 'disabled' : ''} title="Đưa lên">↑</button>
           <button class="btn btn-sm" data-act="down" ${idx === cards.length - 1 ? 'disabled' : ''} title="Đưa xuống">↓</button>
           <button class="btn btn-sm btn-danger" data-act="del" title="Xoá ảnh">✕</button>
         </div>
       `;
+
+      item.addEventListener('dragstart', (e) => {
+        dragCardId = card.id;
+        item.classList.add('dragging');
+        document.body.classList.add('dragging-card');
+        if (e.dataTransfer) {
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', String(card.id));
+        }
+      });
+      item.addEventListener('dragend', clearDragHighlights);
+      item.addEventListener('dragover', (e) => {
+        if (dragCardId === null || dragCardId === card.id) return;
+        e.preventDefault();
+        e.stopPropagation();
+        item.classList.add('drag-target');
+      });
+      item.addEventListener('dragleave', () => item.classList.remove('drag-target'));
+      item.addEventListener('drop', (e) => {
+        if (dragCardId === null) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const srcId = dragCardId;
+        clearDragHighlights();
+        if (pos) dropCardOnSlot(srcId, pos.rowIdx, pos.slot);
+      });
 
       item.querySelector('.card-thumb').addEventListener('click', () => openCropModal(card.id));
       item.querySelector('[data-act="qr"]').addEventListener('click', async () => {
@@ -2178,13 +2570,15 @@
       item.querySelector('[data-act="rotL"]').addEventListener('click', () => rotateCardBy(card.id, -90));
       item.querySelector('[data-act="rotR"]').addEventListener('click', () => rotateCardBy(card.id, 90));
       item.querySelector('[data-act="rot180"]').addEventListener('click', () => rotateCardBy(card.id, 180));
+      const splitBtn = item.querySelector('[data-act="split"]');
+      if (splitBtn) splitBtn.addEventListener('click', () => moveCardToNewRow(card.id, false));
       item.querySelector('[data-act="up"]').addEventListener('click', () => moveCard(idx, -1));
       item.querySelector('[data-act="down"]').addEventListener('click', () => moveCard(idx, 1));
       item.querySelector('[data-act="del"]').addEventListener('click', () => removeCard(idx));
       cardList.appendChild(item);
     });
 
-    // 2. A4 Preview sheets
+    // 2. A4 Preview sheets (moi CCCD 1 hang rieng + keo tha truc tiep giua cac o!)
     previewArea.innerHTML = '';
     if (cards.length === 0) {
       previewArea.appendChild(emptyState);
@@ -2194,16 +2588,60 @@
 
     const tip = document.createElement('div');
     tip.className = 'print-tip';
-    tip.innerHTML = '💡 <b>Mẹo in đẹp:</b> Khi bấm <b>In / Lưu PDF</b>, chọn khổ giấy <b>A4</b>, Tỉ lệ <b>100% (Mặc định)</b>, Lề <b>Không có (None)</b> và bỏ chọn <b>Headers and footers</b>. Hoặc bấm <b>Tải Word (.docx)</b> để mở chỉnh thêm trong Microsoft Word.';
+    tip.innerHTML = '💡 <b>Mẹo in &amp; sắp xếp:</b> Mỗi CCCD là <b>1 hàng riêng</b> (trái: Mặt trước · phải: Mặt sau). <b>Kéo thả trực tiếp ảnh</b> trên trang A4 hoặc cột trái để ghép vào ô trống / hoán đổi vị trí. Khi in chọn <b>A4 · 100% · Lề None</b>.';
     previewArea.appendChild(tip);
 
     // Adjust vertical gap cleanly based on rows per page
-    const rowsPerPage = perPage / 2;
     const availHcm = 27.7; // 29.7 - 2cm top/bot
     const gapMm = rowsPerPage >= 4 ? Math.max(3, Math.floor(((availHcm - rowsPerPage * h) * 10) / (rowsPerPage - 1))) : 8;
     document.documentElement.style.setProperty('--card-w', `${w}cm`);
     document.documentElement.style.setProperty('--card-h', `${h}cm`);
     document.documentElement.style.setProperty('--card-gap', `${Math.min(12, gapMm)}mm`);
+
+    const makeSlot = (card, rowIdx, slotKey, emptyLabel) => {
+      const slot = document.createElement('div');
+      if (card) {
+        slot.className = 'a4-card-slot' + (borderToggle.checked ? ' bordered' : '');
+        slot.draggable = true;
+        const img = document.createElement('img');
+        img.src = card.outputUrl;
+        img.alt = card.name;
+        img.draggable = false;
+        slot.appendChild(img);
+        slot.addEventListener('click', () => openCropModal(card.id));
+        slot.addEventListener('dragstart', (e) => {
+          dragCardId = card.id;
+          slot.classList.add('dragging');
+          document.body.classList.add('dragging-card');
+          if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', String(card.id));
+          }
+        });
+        slot.addEventListener('dragend', clearDragHighlights);
+      } else {
+        slot.className = 'a4-card-slot empty-slot';
+        slot.textContent = emptyLabel;
+      }
+
+      slot.addEventListener('dragover', (e) => {
+        if (dragCardId === null) return;
+        if (card && dragCardId === card.id) return;
+        e.preventDefault();
+        e.stopPropagation();
+        slot.classList.add('drag-target');
+      });
+      slot.addEventListener('dragleave', () => slot.classList.remove('drag-target'));
+      slot.addEventListener('drop', (e) => {
+        if (dragCardId === null) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const srcId = dragCardId;
+        clearDragHighlights();
+        dropCardOnSlot(srcId, rowIdx, slotKey);
+      });
+      return slot;
+    };
 
     for (let p = 0; p < totalPages; p++) {
       const wrap = document.createElement('div');
@@ -2217,17 +2655,33 @@
       const sheet = document.createElement('div');
       sheet.className = 'a4-sheet';
 
-      const slice = cards.slice(p * perPage, (p + 1) * perPage);
-      slice.forEach((card) => {
-        const slot = document.createElement('div');
-        slot.className = 'a4-card-slot' + (borderToggle.checked ? ' bordered' : '');
-        const img = document.createElement('img');
-        img.src = card.outputUrl;
-        img.alt = card.name;
-        slot.appendChild(img);
-        slot.addEventListener('click', () => openCropModal(card.id));
-        sheet.appendChild(slot);
+      const startRowIdx = p * rowsPerPage;
+      const pageRows = cardRows.slice(startRowIdx, startRowIdx + rowsPerPage);
+      pageRows.forEach((row, offset) => {
+        const rIdx = startRowIdx + offset;
+        sheet.appendChild(makeSlot(row.front, rIdx, 'front', '(Trống — thả Mặt trước vào đây)'));
+        sheet.appendChild(makeSlot(row.back, rIdx, 'back', '(Trống — thả Mặt sau vào đây)'));
       });
+
+      const newRowZone = document.createElement('div');
+      newRowZone.className = 'new-row-dropzone';
+      newRowZone.textContent = '➕ Thả ảnh vào đây để tách sang 1 hàng riêng mới';
+      newRowZone.addEventListener('dragover', (e) => {
+        if (dragCardId === null) return;
+        e.preventDefault();
+        e.stopPropagation();
+        newRowZone.classList.add('drag-target');
+      });
+      newRowZone.addEventListener('dragleave', () => newRowZone.classList.remove('drag-target'));
+      newRowZone.addEventListener('drop', (e) => {
+        if (dragCardId === null) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const srcId = dragCardId;
+        clearDragHighlights();
+        moveCardToNewRow(srcId, false);
+      });
+      sheet.appendChild(newRowZone);
 
       wrap.appendChild(sheet);
       previewArea.appendChild(wrap);
@@ -2251,16 +2705,33 @@
   }
 
   function moveCard(idx, dir) {
-    const target = idx + dir;
-    if (target < 0 || target >= cards.length) return;
-    const tmp = cards[idx];
-    cards[idx] = cards[target];
-    cards[target] = tmp;
+    const card = cards[idx];
+    if (!card) return;
+    const pos = findCardSlot(card.id);
+    if (!pos) return;
+    const row = cardRows[pos.rowIdx];
+    // Neu cung 1 hang co du 2 mat -> bam len/xuong doi trai-phai truoc, sau do moi doi hang
+    if (dir === 1 && pos.slot === 'front' && row.back) {
+      dropCardOnSlot(card.id, pos.rowIdx, 'back');
+      return;
+    }
+    if (dir === -1 && pos.slot === 'back' && row.front) {
+      dropCardOnSlot(card.id, pos.rowIdx, 'front');
+      return;
+    }
+    const targetRowIdx = pos.rowIdx + dir;
+    if (targetRowIdx < 0 || targetRowIdx >= cardRows.length) return;
+    const tmp = cardRows[pos.rowIdx];
+    cardRows[pos.rowIdx] = cardRows[targetRowIdx];
+    cardRows[targetRowIdx] = tmp;
+    syncCardsOrderFromRows();
     renderAll();
   }
 
   function removeCard(idx) {
-    cards.splice(idx, 1);
+    const card = cards[idx];
+    if (!card) return;
+    removeCardFromRows(card.id);
     renderAll();
   }
 
@@ -2543,41 +3014,50 @@
 
     try {
       const perPage = parseInt(perPageSelect.value, 10) || 6;
+      const rowsPerPage = Math.max(1, Math.floor(perPage / 2));
       const { w: cardWcm, h: cardHcm } = getCardDimensionsCm();
       const boxCx = Math.round(cardWcm * 360000);
       const boxCy = Math.round(cardHcm * 360000);
       const cellWTwips = Math.round((cardWcm + 0.4) * 567); // ~567 twips/cm
 
+      syncCardsOrderFromRows();
       const entries = [];
       const relsXmlItems = [];
+      const mediaIdxByCard = new Map();
+      let mediaSeq = 0;
 
-      for (let i = 0; i < cards.length; i++) {
-        const bytes = await canvasToJpegBytes(cards[i].outputCanvas);
-        const mediaPath = `word/media/image${i + 1}.jpeg`;
-        entries.push({ name: mediaPath, data: bytes });
-        relsXmlItems.push(
-          `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image${i + 1}.jpeg"/>`
-        );
+      for (const row of cardRows) {
+        for (const card of [row.front, row.back]) {
+          if (!card || mediaIdxByCard.has(card)) continue;
+          mediaSeq++;
+          mediaIdxByCard.set(card, mediaSeq);
+          const bytes = await canvasToJpegBytes(card.outputCanvas);
+          const mediaPath = `word/media/image${mediaSeq}.jpeg`;
+          entries.push({ name: mediaPath, data: bytes });
+          relsXmlItems.push(
+            `<Relationship Id="rId${mediaSeq}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image${mediaSeq}.jpeg"/>`
+          );
+        }
       }
 
       const borderVal = borderToggle.checked ? `<w:tcBorders><w:top w:val="single" w:sz="4" w:space="0" w:color="94A3B8"/><w:left w:val="single" w:sz="4" w:space="0" w:color="94A3B8"/><w:bottom w:val="single" w:sz="4" w:space="0" w:color="94A3B8"/><w:right w:val="single" w:sz="4" w:space="0" w:color="94A3B8"/></w:tcBorders>` : '';
-      const totalPages = Math.ceil(cards.length / perPage);
+      const totalPages = Math.ceil(cardRows.length / rowsPerPage);
       let bodyXml = '';
 
       for (let p = 0; p < totalPages; p++) {
-        const slice = cards.slice(p * perPage, (p + 1) * perPage);
+        const pageRows = cardRows.slice(p * rowsPerPage, (p + 1) * rowsPerPage);
         bodyXml += `<w:tbl><w:tblPr><w:tblW w:w="${cellWTwips * 2}" w:type="dxa"/><w:jc w:val="center"/>` +
           `<w:tblBorders><w:top w:val="none"/><w:left w:val="none"/><w:bottom w:val="none"/><w:right w:val="none"/><w:insideH w:val="none"/><w:insideV w:val="none"/></w:tblBorders>` +
           `<w:tblCellMar><w:top w:w="60" w:type="dxa"/><w:left w:w="60" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/><w:right w:w="60" w:type="dxa"/></w:tblCellMar>` +
           `</w:tblPr><w:tblGrid><w:gridCol w:w="${cellWTwips}"/><w:gridCol w:w="${cellWTwips}"/></w:tblGrid>`;
 
-        for (let r = 0; r < slice.length; r += 2) {
+        for (const row of pageRows) {
           bodyXml += `<w:tr><w:trPr><w:cantSplit/></w:trPr>`;
-          for (let c = 0; c < 2; c++) {
-            const cardIdx = p * perPage + r + c;
-            bodyXml += `<w:tc><w:tcPr><w:tcW w:w="${cellWTwips}" w:type="dxa"/>${borderVal}<w:vAlign w:val="center"/></w:tcPr>`;
-            if (r + c < slice.length) {
-              const card = cards[cardIdx];
+          for (const card of [row.front, row.back]) {
+            const cellBorder = card ? borderVal : '';
+            bodyXml += `<w:tc><w:tcPr><w:tcW w:w="${cellWTwips}" w:type="dxa"/>${cellBorder}<w:vAlign w:val="center"/></w:tcPr>`;
+            if (card) {
+              const mIdx = mediaIdxByCard.get(card);
               const imgAR = card.outputCanvas.width / card.outputCanvas.height;
               let drawCx = boxCx, drawCy = Math.round(boxCx / imgAR);
               if (drawCy > boxCy) {
@@ -2585,7 +3065,7 @@
                 drawCx = Math.round(boxCy * imgAR);
               }
               bodyXml += `<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr>` +
-                buildDrawingXml(`rId${cardIdx + 1}`, cardIdx + 1, drawCx, drawCy, card.name) +
+                buildDrawingXml(`rId${mIdx}`, mIdx, drawCx, drawCy, card.name) +
                 `</w:p>`;
             } else {
               bodyXml += `<w:p/>`;
@@ -2666,18 +3146,24 @@
 
   ['dragenter', 'dragover'].forEach(evt => {
     dropzone.addEventListener(evt, (e) => {
+      if (dragCardId !== null) return;
       e.preventDefault();
       dropzone.classList.add('dragover');
     });
-    document.addEventListener(evt, (e) => e.preventDefault());
+    document.addEventListener(evt, (e) => {
+      if (dragCardId !== null) return;
+      e.preventDefault();
+    });
   });
   ['dragleave', 'drop'].forEach(evt => {
     dropzone.addEventListener(evt, (e) => {
+      if (dragCardId !== null) return;
       e.preventDefault();
       dropzone.classList.remove('dragover');
     });
   });
   document.addEventListener('drop', (e) => {
+    if (dragCardId !== null) return;
     e.preventDefault();
     e.stopPropagation();
     dropzone.classList.remove('dragover');
@@ -2715,6 +3201,7 @@
   btnPrint.addEventListener('click', () => window.print());
   btnDocx.addEventListener('click', exportDocx);
   btnClear.addEventListener('click', () => {
+    cardRows.length = 0;
     cards.length = 0;
     renderAll();
   });
@@ -2727,7 +3214,29 @@
   const btnClearServer = document.getElementById('btnClearServer');
   const seenServerFiles = new Map();
   const initialServerFiles = new Map();
+  const inFlightServerFiles = new Set();
+  let pendingServerFiles = [];
+  let serverBatchTimer = null;
   let lastSeenQrEventId = 0;
+
+  function flushServerFileBatch() {
+    serverBatchTimer = null;
+    if (inFlightServerFiles.size > 0) {
+      // Cho cac anh dang tai cung luot xong het roi moi xu ly thanh 1 cap
+      serverBatchTimer = setTimeout(flushServerFileBatch, 200);
+      return;
+    }
+    if (!pendingServerFiles.length) return;
+    const batch = pendingServerFiles;
+    pendingServerFiles = [];
+    handleFiles(batch);
+  }
+
+  function queueServerFileForBatch(file, delayMs = 600) {
+    pendingServerFiles.push(file);
+    if (serverBatchTimer) clearTimeout(serverBatchTimer);
+    serverBatchTimer = setTimeout(flushServerFileBatch, delayMs);
+  }
 
   function handleLiveQrEvent(evt) {
     if (!evt || !evt.qr) return;
@@ -2741,8 +3250,15 @@
   async function ingestServerPhoto(photo, forceReload = false) {
     if (!photo || !photo.name) return;
     const ver = photo.ver || 0;
+    const key = `${photo.name}|${ver}`;
+    if (inFlightServerFiles.has(key)) return;
     if (!forceReload && seenServerFiles.has(photo.name) && seenServerFiles.get(photo.name) === ver) return;
     seenServerFiles.set(photo.name, ver);
+    inFlightServerFiles.add(key);
+    if (serverBatchTimer) {
+      clearTimeout(serverBatchTimer);
+      serverBatchTimer = setTimeout(flushServerFileBatch, 600);
+    }
     try {
       const sep = photo.url.includes('?') ? '&' : '?';
       const resp = await fetch(`${photo.url}${sep}v=${encodeURIComponent(ver || Date.now())}`, { cache: 'no-store' });
@@ -2751,10 +3267,12 @@
       const file = new File([blob], photo.name, { type: blob.type || 'image/jpeg' });
       file._serverName = photo.name;
       if (photo.qr) file._preQr = photo.qr;
-      handleFiles([file]);
+      queueServerFileForBatch(file, 600);
     } catch (err) {
       seenServerFiles.delete(photo.name);
       console.error('Khong tai duoc anh tu server:', photo, err);
+    } finally {
+      inFlightServerFiles.delete(key);
     }
   }
 
@@ -2779,6 +3297,7 @@
 
   // Fallback polling moi 2 giay: bao dam KHONG BAO GIO sot anh/QR ke ca khi SSE dut tam thoi
   async function pollNewServerPhotos() {
+    if (window.CCCD_SERVER_SAVE_BUSY > 0) return;
     try {
       const [r1, r2] = await Promise.all([
         fetch('/api/photos', { cache: 'no-store' }),
@@ -2790,15 +3309,19 @@
           handleLiveQrEvent(qd.event);
         }
       }
-      if (r1.ok) {
+      if (r1.ok && !(window.CCCD_SERVER_SAVE_BUSY > 0)) {
         const list = await r1.json();
+        const fresh = [];
         for (const p of list) {
           if (!p || !p.name) continue;
           const ver = p.ver || 0;
           if (seenServerFiles.has(p.name) && seenServerFiles.get(p.name) === ver) continue;
           if (!seenServerFiles.has(p.name) && initialServerFiles.has(p.name) && initialServerFiles.get(p.name) === ver) continue;
           initialServerFiles.delete(p.name);
-          await ingestServerPhoto(p);
+          fresh.push(p);
+        }
+        if (fresh.length) {
+          await Promise.all(fresh.map(p => ingestServerPhoto(p)));
         }
       }
     } catch {}
@@ -2893,6 +3416,6 @@
 <script src="/lib/zxing_reader.js"></script>
 <script src="/lib/jsQR.js"></script>
 <script src="/lib/tess/tesseract.min.js"></script>
-<script src="/lib/qr_db.js?v=20261231_2"></script>
+<script src="/lib/qr_db.js?v=20270101_2"></script>
 </body>
 </html>

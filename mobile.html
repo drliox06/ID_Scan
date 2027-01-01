@@ -1364,47 +1364,35 @@
         prepared.push({ file: files[i], blob, qrText, side: '' });
       }
 
-      // Phan loai Mat truoc / Mat sau thong minh:
-      // - Anh co QR -> mat_truoc (uu tien gui truoc de server ghi nho HoTen+SoCC ghep voi mat sau)
-      // - Neu 2 anh co cung so CCCD trong QR -> 1 anh mat_truoc, 1 anh mat_sau (tranh ghi de nhau)
-      // - Chon 2+ anh: anh khong co QR -> mat_sau
-      // - Chon 1 anh khong co QR: theo che do dang chon (Sau -> mat_sau, con lai -> mat_truoc)
+      // Phan loai thong minh cho ca CCCD 2021 (QR mat truoc) va The Can cuoc 2024 (QR mat sau):
+      // - Neu chon 2+ anh tu Thu vien: day Live QR ngay sang PC de dien form, nhung gui anh voi side trung tinh 'cccd'
+      //   + X-No-Prev-Id=1 (khong ep som anh co QR thanh mat_truoc!) de PC gom cap & kiem tra MRZ phan biet chinh xac 100% MatTruoc/MatSau!
+      // - Neu chon 1 anh: theo che do dang chon (hoac mat_truoc neu khong o che do mat_sau)
       const qrItem = prepared.find(x => !!x.qrText);
-      const batchHasQr = !!qrItem;
+      const isMulti = prepared.length >= 2;
       if (qrItem) {
         await pushQrTextToPc(qrItem.qrText);
         detectedQrRaw = qrItem.qrText;
-        const usedFrontCC = new Set();
+      }
+
+      if (isMulti) {
         prepared.forEach((item) => {
-          if (item.qrText) {
-            const cc = item.qrText.split('|')[0].replace(/\D/g, '');
-            if (cc && usedFrontCC.has(cc)) {
-              item.side = 'mat_sau';
-            } else {
-              if (cc) usedFrontCC.add(cc);
-              item.side = 'mat_truoc';
-            }
-          } else {
-            item.side = (prepared.length >= 2) ? 'mat_sau' : 'mat_truoc';
-          }
+          item.side = 'cccd';
         });
-        prepared.sort((a, b) => (b.qrText ? 1 : 0) - (a.qrText ? 1 : 0));
-      } else if (prepared.length === 1) {
-        prepared[0].side = (currentMode === 'mat_sau') ? 'mat_sau' : 'mat_truoc';
       } else {
-        prepared.forEach((item, idx) => {
-          item.side = (idx % 2 === 0) ? 'mat_truoc' : 'mat_sau';
-        });
+        prepared[0].side = (currentMode === 'mat_sau') ? 'mat_sau' : 'mat_truoc';
       }
 
       let okCount = 0;
-      const noPrevIdHeader = !batchHasQr ? { 'X-No-Prev-Id': '1' } : null;
+      const extraHdr = (isMulti || !qrItem) ? { 'X-No-Prev-Id': '1' } : null;
       for (let i = 0; i < prepared.length; i++) {
         const it = prepared[i];
-        showToast('busy', `⏳ Đang gửi ảnh ${i + 1}/${prepared.length} (${it.side === 'mat_truoc' ? 'Mặt trước' : 'Mặt sau'})...`, 0);
-        // Khong lay nham detectedQrRaw cua nguoi cu neu luot chon anh nay khong co QR
-        const qrForItem = it.qrText || '';
-        await uploadBlob(it.blob, it.side, qrForItem, true, noPrevIdHeader);
+        const sideLabel = it.side === 'mat_truoc' ? ' (Mặt trước)' : (it.side === 'mat_sau' ? ' (Mặt sau)' : '');
+        showToast('busy', `⏳ Đang gửi ảnh ${i + 1}/${prepared.length}${sideLabel}...`, 0);
+        // Voi luot chon 2+ anh: KHONG gui X-QR-Data len header /api/upload de server khong dat nham ten MatTruoc cho mat sau Can cuoc 2024;
+        // PC se tu doc QR + kiem tra MRZ de dat dung MatTruoc & MatSau cho ca cap!
+        const qrForItem = isMulti ? '' : (it.qrText || '');
+        await uploadBlob(it.blob, it.side, qrForItem, true, extraHdr);
         okCount++;
       }
 

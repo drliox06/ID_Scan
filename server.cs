@@ -1711,6 +1711,8 @@ END";
                 var d = ParseJsonBody(body);
                 string qr = GetStr(d, "qr");
                 string device = Truncate(GetStr(d, "device", "Phone"), 80);
+                string silentStr = GetStr(d, "silent");
+                bool silent = silentStr == "1" || silentStr.Equals("true", StringComparison.OrdinalIgnoreCase);
                 if (string.IsNullOrEmpty(qr))
                 {
                     SendText(ssl, 400, "Bad Request", "{\"ok\":false,\"error\":\"Thieu noi dung qr\"}", "application/json; charset=utf-8");
@@ -1726,7 +1728,7 @@ END";
                 string diaChi = parts.Length > 5 ? parts[5].Trim() : "";
                 string ngayCap = parts.Length > 6 ? parts[6].Trim() : "";
 
-                if (!string.IsNullOrEmpty(hoTen) && !string.IsNullOrEmpty(soCC))
+                if (!silent && !string.IsNullOrEmpty(hoTen) && !string.IsNullOrEmpty(soCC))
                 {
                     RememberIdentity(hoTen, soCC);
                 }
@@ -1761,11 +1763,18 @@ END";
                         soCC = soCC,
                         hoVaTen = hoTen
                     });
-                    _latestQrJson = evtJson;
+                    if (!silent) _latestQrJson = evtJson;
                 }
 
-                Log("QR LIVE [" + device + "]: " + soCC + " | " + hoTen);
-                BroadcastSseRaw("event: qr_scanned\ndata: " + evtJson + "\n\n");
+                if (silent)
+                {
+                    Log("LOG [" + device + "]: " + soCC + " | " + hoTen);
+                }
+                else
+                {
+                    Log("QR LIVE [" + device + "]: " + soCC + " | " + hoTen);
+                    BroadcastSseRaw("event: qr_scanned\ndata: " + evtJson + "\n\n");
+                }
                 SendText(ssl, 200, "OK", "{\"ok\":true,\"event\":" + evtJson + "}", "application/json; charset=utf-8");
             }
             catch (Exception ex)
